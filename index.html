@@ -28,17 +28,17 @@
             src="./assets/ui/logo_main.png"
             alt="국힙은 여친이 필요해"
           />
-          <p class="title-kicker">100K BACKSTAGE PASS</p>
+          <p class="title-kicker">100K 이벤트 사이트 : 백스테이지는 아수라장!</p>
           <form id="nick-form" class="nick-form" autocomplete="off">
-            <label class="nick-label" for="nick-input">STAFF NAME</label>
+            <label class="nick-label" for="nick-input">K-TRACE STAFF ID</label>
             <input
               id="nick-input"
               name="nickname"
               maxlength="12"
-              placeholder="닉네임을 적어 줘"
+              placeholder="닉네임을 입력하세요 (VIP 패스에 각인됩니다)"
               required
             />
-            <button class="btn btn-pink" type="submit">VIP PASS 발급</button>
+            <button class="btn btn-pink" type="submit">출근하기 (START)</button>
           </form>
           <button id="btn-continue" class="btn btn-paper hidden" type="button">
             이어서 하기
@@ -68,6 +68,12 @@
             </button>
             <button id="btn-phone-desk" class="btn btn-ink hud-btn desk-only" type="button">
               PHONE
+            </button>
+            <button id="btn-manual" class="btn btn-paper hud-btn hud-help" type="button" aria-label="현장 매뉴얼">
+              ?
+            </button>
+            <button id="btn-freepass-hud" class="btn btn-pink hud-btn hud-freepass" type="button">
+              ⏩ FREEPASS
             </button>
           </header>
 
@@ -169,6 +175,59 @@
           <button id="btn-phone-close" class="btn btn-paper phone-close" type="button">
             폰 닫기
           </button>
+        </div>
+      </div>
+
+      <div id="opening-screen" class="opening-screen hidden" aria-live="polite">
+        <p class="opening-kicker">K-TRACE OPENING</p>
+        <p id="opening-text" class="opening-text"></p>
+        <p class="opening-hint">클릭 또는 Space로 넘기기</p>
+      </div>
+
+      <div id="manual-modal" class="modal hidden" role="dialog" aria-label="K-TRACE 현장 매뉴얼">
+        <div class="modal-card manual-card">
+          <div class="modal-head">
+            <h2>K-TRACE 현장 매뉴얼</h2>
+            <button class="btn btn-ink close-btn" data-close="manual" type="button">닫기</button>
+          </div>
+          <div class="manual-body">
+            <section>
+              <h3>01. 탐색 &amp; 이동 (POINT &amp; CLICK)</h3>
+              <ul>
+                <li>방 안에서 핑크빛으로 반짝이는 캐릭터나 수상한 오브젝트를 클릭(탭)해 조사하세요.</li>
+                <li>하단 [MAP] 버튼으로 백스테이지 6개 구역을 오갈 수 있습니다.</li>
+                <li>(모바일 팁) 화면을 좌우로 슬라이드하면 방 구석구석까지 둘러볼 수 있습니다.</li>
+              </ul>
+            </section>
+            <section>
+              <h3>02. 케이터링 &amp; 조합 (CRAFT)</h3>
+              <ul>
+                <li>VIP 라운지 바와 방 곳곳에서 음료·소품을 챙기세요.</li>
+                <li>하단 인벤토리에서 재료 아이템 두 개를 연달아 선택하면 하나로 조합할 수 있습니다.</li>
+                <li>예시: 코카 콜라 + 멘토스 2알 = 폭탄</li>
+              </ul>
+            </section>
+            <section>
+              <h3>03. 대화 &amp; 제시하기 (PRESENT)</h3>
+              <ul>
+                <li>캐릭터와 대화 중 우측 상단 [제시하기] 버튼을 눌러 인벤토리의 아이템을 건네 주세요.</li>
+                <li>수습에 필요한 물건 외에도, 몇몇 스페셜한 물건을 들이밀면 의외의 반응(이스터에그)을 볼 수 있습니다.</li>
+              </ul>
+            </section>
+            <section>
+              <h3>04. 스태프 폰 &amp; 100K 리워드 (STAFF PHONE)</h3>
+              <ul>
+                <li>래퍼를 한 명씩 무대에 올려보낼 때마다 [📱 PHONE]에 친필 사인(PASS), 솔로곡(MUSIC), 미공개 AU 화보 및 과거 스냅(ARCHIVE)이 해금됩니다.</li>
+                <li>7명 전원 수습 후 나만의 닉네임이 박힌 ALL-ACCESS VIP PASS를 이미지로 저장하세요.</li>
+              </ul>
+            </section>
+            <section>
+              <h3>TIP. 프리패스 모드 (FREEPASS)</h3>
+              <ul>
+                <li>당장 사인과 아카이브부터 구경하고 싶다면 우측 상단 [⏩ FREEPASS]를 켜세요. 게임 진행 없이 모든 100K 리워드가 즉시 개방됩니다.</li>
+              </ul>
+            </section>
+          </div>
         </div>
       </div>
 

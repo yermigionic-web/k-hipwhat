@@ -6,6 +6,13 @@ import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
 const SAVE_KEY = "khip_backstage_v1";
 const NICK_KEY = "khip_nickname";
 const SHOWTIME_START = 30 * 60 * 1000;
+const OPENING_CUTS = [
+  "[SHOWTIME - 00:30] 수많은 사랑을 받고 있는 래퍼들의 합동 스테이지, 관객석은 이미 꽉 차 있다.",
+  "수많은 팬들이 부르고 기다리는 SL00Z, KAY KAYO, JAE-ONE, Jane Doe, Lil Soda, NAFI, 그리고 Young ERROR까지 전부 이곳에 모여 있! 는데…",
+  "정작 무대에 올라갈 래퍼 7명이 아직도 준비를 안 끝냈다…?! 소파에 녹아내린 놈, 복도에서 멱살 잡기 10초 전인 놈, 커튼 뒤에 숨은 놈, USB 던져두고 딴짓하는 놈까지.",
+  "K-TRACE의 유일하게 성실한 매니저 {USER}, 오늘도 극한직업 출근 완료!",
+  "당 충전이든 쫄?이든 수단과 방법을 가리지 말고, 30분 안에 7명 전원 무대 위로 끌어올리자.",
+];
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,6 +57,7 @@ function defaultState() {
     showtimeMs: SHOWTIME_START,
     freepass: false,
     started: false,
+    seenManual: false,
   };
 }
 
@@ -63,6 +71,9 @@ export class GameEngine {
     this.fullLine = "";
     this.toastTimer = null;
     this.audio = $("bgm-player");
+    this.openingIndex = 0;
+    this.openingTimer = null;
+    this.openingLine = "";
   }
 
   boot() {
@@ -90,6 +101,9 @@ export class GameEngine {
     $("btn-phone-desk").addEventListener("click", () => this.openPhone());
     $("btn-phone-mob").addEventListener("click", () => this.openPhone());
     $("btn-phone-close").addEventListener("click", () => this.closePhone());
+    $("btn-manual").addEventListener("click", () => this.openManual());
+    $("btn-freepass-hud").addEventListener("click", () => this.enableFreepass());
+    $("opening-screen").addEventListener("click", () => this.advanceOpening());
     $("btn-present").addEventListener("click", () => this.togglePresent());
     $("btn-advance").addEventListener("click", () => this.advanceDialogue());
     $("dialogue").addEventListener("click", (event) => {
@@ -113,6 +127,13 @@ export class GameEngine {
   }
 
   onKey(event) {
+    if (!$("opening-screen").classList.contains("hidden")) {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        this.advanceOpening();
+      }
+      return;
+    }
     if ($("game-screen").classList.contains("hidden")) return;
     if (event.key === "Escape") {
       this.closeModals();
@@ -141,7 +162,12 @@ export class GameEngine {
     if (freepass) this.applyFreepass();
     this.pushLog(`${nickname} 스태프 패스가 발급됐다.`);
     this.save();
-    this.enterGame();
+    if (freepass) {
+      this.enterGame();
+      this.openManual(true);
+      return;
+    }
+    this.playOpening();
   }
 
   applyFreepass() {
@@ -163,11 +189,79 @@ export class GameEngine {
 
   enterGame() {
     $("title-screen").classList.add("hidden");
+    $("opening-screen").classList.add("hidden");
     $("game-screen").classList.remove("hidden");
     this.renderRoom();
     this.renderInventory();
     this.renderHud();
     this.startTimer();
+  }
+
+  playOpening() {
+    $("title-screen").classList.add("hidden");
+    $("opening-screen").classList.remove("hidden");
+    this.openingIndex = 0;
+    this.showOpeningCut();
+  }
+
+  showOpeningCut() {
+    const raw = OPENING_CUTS[this.openingIndex] || "";
+    this.openingLine = raw.replaceAll("{USER}", this.state.nickname);
+    const el = $("opening-text");
+    el.textContent = "";
+    clearInterval(this.openingTimer);
+    let i = 0;
+    this.openingTimer = setInterval(() => {
+      i += 1;
+      el.textContent = this.openingLine.slice(0, i);
+      if (i >= this.openingLine.length) clearInterval(this.openingTimer);
+    }, 22);
+  }
+
+  advanceOpening() {
+    if ($("opening-screen").classList.contains("hidden")) return;
+    if ($("opening-text").textContent !== this.openingLine) {
+      clearInterval(this.openingTimer);
+      $("opening-text").textContent = this.openingLine;
+      return;
+    }
+    if (this.openingIndex < OPENING_CUTS.length - 1) {
+      this.openingIndex += 1;
+      this.showOpeningCut();
+      return;
+    }
+    this.enterGame();
+    this.openManual(true);
+  }
+
+  openManual(markSeen = false) {
+    $("manual-modal").classList.remove("hidden");
+    if (markSeen) {
+      this.state.seenManual = true;
+      this.save();
+    }
+  }
+
+  enableFreepass() {
+    if (this.state.freepass) {
+      this.toast("FREEPASS가 이미 켜져 있다.");
+      return;
+    }
+    this.state.freepass = true;
+    this.applyFreepass();
+    this.save();
+    this.renderRoom();
+    this.renderInventory();
+    this.renderHud();
+    this.toast("FREEPASS ON. 모든 100K 리워드가 개방됐다.");
+  }
+
+  resolvedCount() {
+    return CHARACTER_ORDER.filter((id) => this.state.resolved[id]).length;
+  }
+
+  eggCount() {
+    return EGG_IDS.filter((id) => this.state.eggs[id]).length;
   }
 
   startTimer() {
@@ -290,8 +384,11 @@ export class GameEngine {
       const first = !this.state.eggs[spot.eggId];
       this.state.eggs[spot.eggId] = true;
       if (spot.giveItem && first) {
-        this.giveItem(spot.giveItem);
+        this.giveItem(spot.giveItem, true);
         this.state.picked[spot.giveItem] = true;
+      }
+      if (first) {
+        this.toast(`SECRET 등장! 옛날 씬의 흔적을 발견했다. (${this.eggCount()}/4)`);
       }
       if (spot.log && first) this.pushLog(spot.log);
       if (spot.comingSoon) {
@@ -306,9 +403,13 @@ export class GameEngine {
     $("inspect-modal").classList.remove("hidden");
   }
 
-  giveItem(itemId) {
+  giveItem(itemId, silent = false) {
     if (!this.state.inventory.includes(itemId)) this.state.inventory.push(itemId);
-    this.toast(`${getItem(itemId).name} 획득`);
+    if (!silent) {
+      const name = getItem(itemId).name;
+      const particle = josa(name, "을/를").slice(name.length);
+      this.toast(`GET! [${name}]${particle} 챙겼다.`);
+    }
   }
 
   renderInventory() {
@@ -363,8 +464,8 @@ export class GameEngine {
       this.state.selected = [id];
     } else if (selected.length === 1) {
       this.state.selected = [selected[0], id];
-      const recipe = findRecipe(selected[0], id);
-      if (recipe) this.tryCraft();
+      this.tryCraft();
+      return;
     } else {
       this.state.selected = [id];
     }
@@ -375,20 +476,25 @@ export class GameEngine {
     if (this.state.selected.length !== 2) return;
     const recipe = findRecipe(this.state.selected[0], this.state.selected[1]);
     if (!recipe) {
-      this.toast("이 조합은 안 될 것 같아.");
+      this.toast("이걸 왜 섞으려고 하지?");
       return;
     }
+    const itemA = getItem(recipe.inputs[0]).name;
+    const itemB = getItem(recipe.inputs[1]).name;
+    const result = getItem(recipe.output).name;
+    const craftLine = `조합 성공! [${itemA}] + [${itemB}] → [${result}] 완성.`;
     this.state.inventory = this.state.inventory.filter(
       (id) => id !== recipe.inputs[0] && id !== recipe.inputs[1]
     );
-    this.giveItem(recipe.output);
+    this.giveItem(recipe.output, true);
     this.state.selected = [];
-    this.pushLog(recipe.line);
+    this.pushLog(craftLine);
     this.save();
     $("craft-a").src = getItem(recipe.inputs[0]).src;
     $("craft-b").src = getItem(recipe.inputs[1]).src;
     $("craft-out").src = getItem(recipe.output).src;
-    $("craft-line").textContent = recipe.line;
+    $("craft-line").textContent = craftLine;
+    this.toast(craftLine);
     $("craft-modal").classList.remove("hidden");
     this.renderInventory();
   }
@@ -530,6 +636,10 @@ export class GameEngine {
 
   presentItem(itemId) {
     const next = this.dialogue.script.present(itemId, this.state);
+    if (!next || !this.dialogue.script.nodes[next]) {
+      this.toast("지금 원하는 건 이게 아닌 눈치다.");
+      return;
+    }
     this.dialogue.presenting = false;
     $("btn-present").textContent = "제시하기 / PRESENT";
     $("present-tray").classList.add("hidden");
@@ -563,6 +673,12 @@ export class GameEngine {
     this.pushLog(`${character.name} 수습 완료. 사인 획득, SHOWTIME 4분 단축.`);
     this.renderRoom();
     this.renderHud();
+    this.toast(`STAGE READY! — ${character.name} 수습 완료 (SHOWTIME -4분)`);
+    if (this.resolvedCount() === CHARACTER_ORDER.length) {
+      setTimeout(() => {
+        this.toast("ALL CLEAR! 전원 대기 완료. 메인 스테이지 백사이드로 이동하세요.");
+      }, 2500);
+    }
     this.playSign(character);
   }
 
@@ -609,6 +725,10 @@ export class GameEngine {
       }
       btn.textContent = `${room.short} · ${room.name}`;
       btn.addEventListener("click", () => {
+        if (room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length) {
+          this.toast(`아직 무대에 올리지 못한 래퍼가 남아 있다. (${this.resolvedCount()}/7 완료)`);
+          return;
+        }
         this.state.roomId = room.id;
         this.closeModals();
         this.save();
@@ -758,7 +878,7 @@ export class GameEngine {
   }
 
   closeModals() {
-    ["map-modal", "inspect-modal", "craft-modal", "sign-modal"].forEach((id) => {
+    ["map-modal", "inspect-modal", "craft-modal", "sign-modal", "manual-modal"].forEach((id) => {
       $(id).classList.add("hidden");
     });
   }
@@ -772,7 +892,7 @@ export class GameEngine {
     el.textContent = message;
     el.classList.remove("hidden");
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => el.classList.add("hidden"), 1800);
+    this.toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
   }
 
   save() {

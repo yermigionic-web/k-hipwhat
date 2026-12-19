@@ -108,6 +108,8 @@ img {
   border: 3px solid var(--ink-black);
   box-shadow: var(--shadow-pink);
   transform: rotate(-3deg);
+  text-align: center;
+  line-height: 1.35;
 }
 
 .nick-form {
@@ -374,6 +376,17 @@ img {
 
 .hud-btn {
   min-width: 72px;
+}
+
+.hud-help {
+  min-width: 44px;
+  padding-inline: 10px;
+}
+
+.hud-freepass {
+  min-width: 44px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .standing-layer {
@@ -844,11 +857,83 @@ img {
   cursor: default;
 }
 
+.opening-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #050507;
+  color: var(--punk-pink);
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: 8vw;
+  background-image: var(--halftone-dot);
+  background-size: 4px 4px;
+  cursor: pointer;
+}
+
+.opening-kicker {
+  margin: 0 0 18px;
+  color: var(--soft-pink);
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+}
+
+.opening-text {
+  margin: 0;
+  max-width: min(1100px, 92vw);
+  min-height: 5.4em;
+  color: var(--punk-pink);
+  font-size: clamp(20px, 3.2vw, 32px);
+  line-height: 1.55;
+  font-family: var(--font-display);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.opening-hint {
+  margin: 28px 0 0;
+  color: #f6f6f2;
+  font-size: 13px;
+}
+
+.manual-card {
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+
+.manual-card h2,
+.manual-body h3 {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.manual-body {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.manual-body h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+}
+
+.manual-body ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.manual-body li + li {
+  margin-top: 4px;
+}
+
 .toast {
   position: fixed;
   left: 50%;
-  top: 42%;
-  transform: translate(-50%, -50%) rotate(-2deg);
+  top: 78px;
+  transform: translateX(-50%) rotate(-2deg);
   z-index: 40;
   background: var(--punk-pink);
   color: var(--ink-black);
@@ -899,6 +984,28 @@ img {
   .hud-logo {
     width: 44px;
     height: 44px;
+  }
+
+  .hud {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .hud-room {
+    display: none;
+  }
+
+  .hud-timer,
+  .hud-help,
+  .hud-freepass {
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 4px 6px;
+    min-width: 44px;
+  }
+
+  .hud-freepass {
+    min-width: 44px;
   }
 
   .standing-layer {
