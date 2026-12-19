@@ -3,26 +3,26 @@
 export const ITEMS = {
   item_cereal_dry: {
     id: "item_cereal_dry",
-    name: "시리얼",
+    name: "마른 시리얼 그릇",
     desc: "바삭한 시리얼. 우유가 있어야 완성된다.",
     src: "./assets/items/item_cereal_dry.webp",
   },
   item_milk: {
     id: "item_milk",
-    name: "서울우유",
+    name: "미니 우유 팩",
     desc: "차가운 흰 우유. 시리얼이랑 세트로 먹어야 제맛.",
     src: "./assets/items/item_milk.webp",
   },
   item_cereal: {
     id: "item_cereal",
-    name: "우유 시리얼",
+    name: "우유 부은 시리얼",
     desc: "슬로즈가 기다리던 한 그릇.",
     src: "./assets/items/item_cereal.webp",
   },
   item_idol_cd: {
     id: "item_idol_cd",
-    name: "아이돌 CD",
-    desc: "분홍 케이스에 하트 보석이 박힌 CD. 메비낫 상자에서 나왔다.",
+    name: "분홍색 아이돌 앨범",
+    desc: "분홍 케이스에 하트 보석이 박힌 앨범. 메비낫 상자에서 나왔다.",
     src: "./assets/items/item_idol_cd.webp",
   },
   item_water: {
@@ -134,7 +134,7 @@ export const RECIPES = [
     id: "cereal",
     inputs: ["item_cereal_dry", "item_milk"],
     output: "item_cereal",
-    line: "시리얼에 우유를 부었다. 우유 시리얼 완성!",
+    line: "바삭한 시리얼에 우유를 부었다. [우유 부은 시리얼] 완성. 눅눅해지기 전에 갖다 주자.",
   },
   {
     id: "ice_water",

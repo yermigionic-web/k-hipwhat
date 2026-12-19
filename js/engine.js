@@ -114,6 +114,15 @@ export class GameEngine {
     $("btn-craft-ok").addEventListener("click", () => $("craft-modal").classList.add("hidden"));
     $("btn-sign-ok").addEventListener("click", () => {
       $("sign-modal").classList.add("hidden");
+      if (this.signContinue) {
+        const next = this.signContinue;
+        this.signContinue = null;
+        if (this.dialogue) {
+          this.dialogue.nodeId = next;
+          this.showNode();
+        }
+        return;
+      }
       this.openPhone("pass");
     });
     document.querySelectorAll("[data-close]").forEach((btn) => {
@@ -359,9 +368,14 @@ export class GameEngine {
       return;
     }
     if (spot.type === "pickup") {
-      this.giveItem(spot.itemId);
+      const customPickup = {
+        item_cereal_dry: "[마른 시리얼 그릇]을 챙겼다. 우유 없이 먹으면 목이 턱 막힐 것 같다.",
+        item_milk: "냉장고 구석에서 [미니 우유 팩]을 꺼냈다.",
+      };
+      this.giveItem(spot.itemId, Boolean(customPickup[spot.itemId]));
+      if (customPickup[spot.itemId]) this.toast(customPickup[spot.itemId]);
       this.state.picked[spot.itemId] = true;
-      this.pushLog(`${josa(getItem(spot.itemId).name, "을/를")} 챙겼다.`);
+      this.pushLog(customPickup[spot.itemId] || `${josa(getItem(spot.itemId).name, "을/를")} 챙겼다.`);
       this.save();
       this.renderRoom();
       this.renderInventory();
@@ -369,6 +383,11 @@ export class GameEngine {
     }
     if (spot.type === "character") {
       this.startDialogue(spot.characterId);
+      return;
+    }
+    if (spot.type === "jukebox") {
+      this.toast(spot.text);
+      this.openPhone("music");
       return;
     }
     if (spot.type === "inspect" || spot.type === "egg") {
@@ -391,7 +410,9 @@ export class GameEngine {
         this.toast(`SECRET 등장! 옛날 씬의 흔적을 발견했다. (${this.eggCount()}/4)`);
       }
       if (spot.log && first) this.pushLog(spot.log);
-      if (spot.comingSoon) {
+      if (spot.text) {
+        text = spot.text;
+      } else if (spot.comingSoon) {
         text = `${spot.label}. 프리퀄 조각은 확인했지만, 해당 캐릭터 루트는 COMING SOON.`;
       } else if (spot.giveItem) {
         text = "분홍 마카롱 상자 안에 아이돌 CD가 들어 있다. CD를 챙겼다.";
@@ -482,7 +503,10 @@ export class GameEngine {
     const itemA = getItem(recipe.inputs[0]).name;
     const itemB = getItem(recipe.inputs[1]).name;
     const result = getItem(recipe.output).name;
-    const craftLine = `조합 성공! [${itemA}] + [${itemB}] → [${result}] 완성.`;
+    const craftLine =
+      recipe.id === "cereal"
+        ? recipe.line
+        : `조합 성공! [${itemA}] + [${itemB}] → [${result}] 완성.`;
     this.state.inventory = this.state.inventory.filter(
       (id) => id !== recipe.inputs[0] && id !== recipe.inputs[1]
     );
@@ -534,6 +558,12 @@ export class GameEngine {
     this.setStanding(node.standing || "default");
     this.dialogue.lineIndex = 0;
     $("choice-list").innerHTML = "";
+    if (!node.lines?.length && node.choices?.length) {
+      $("dialogue-text").textContent = "";
+      this.fullLine = "";
+      this.renderChoices(node.choices);
+      return;
+    }
     this.showLine();
   }
 
@@ -584,6 +614,7 @@ export class GameEngine {
       return;
     }
     const node = this.currentNode();
+    if (!node.lines.length) return;
     if (this.dialogue.lineIndex < node.lines.length - 1) {
       this.dialogue.lineIndex += 1;
       this.showLine();
@@ -596,6 +627,10 @@ export class GameEngine {
       return;
     }
     if (last.effect) this.runEffect(last.effect);
+    if (last.effect === "playSloozSign") {
+      this.save();
+      return;
+    }
     if (last.next) {
       this.dialogue.nodeId = last.next;
       this.showNode();
@@ -652,17 +687,30 @@ export class GameEngine {
   }
 
   runEffect(effect) {
-    if (effect === "resolveSlooz") this.resolveCharacter("slooz");
+    if (effect === "minus3") {
+      this.state.showtimeMs = Math.max(0, this.state.showtimeMs - 3 * 60 * 1000);
+      this.renderHud();
+    }
+    if (effect === "playSloozSign") {
+      this.signContinue = "sign_after";
+      this.playSign(CHARACTERS.slooz);
+    }
+    if (effect === "resolveSlooz") this.resolveCharacter("slooz", { skipSign: true });
     if (effect === "sloozCdEgg") {
       if (!this.state.eggs.m8bnotPresented) {
         this.state.eggs.m8bnotPresented = true;
-        this.pushLog("슬로즈에게 아이돌 CD를 보여 줬다. 이스터에그 기록.");
+        this.pushLog("프리퀄 이스터에그 발견! 1/4");
+        this.toast("프리퀄 이스터에그 발견! 1/4");
       }
+    }
+    if (effect === "sloozTakeCassette") {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_cassette");
+      this.renderInventory();
     }
     this.save();
   }
 
-  resolveCharacter(id) {
+  resolveCharacter(id, options = {}) {
     if (this.state.resolved[id]) return;
     this.state.resolved[id] = true;
     this.state.signs[id] = true;
@@ -679,7 +727,7 @@ export class GameEngine {
         this.toast("ALL CLEAR! 전원 대기 완료. 메인 스테이지 백사이드로 이동하세요.");
       }, 2500);
     }
-    this.playSign(character);
+    if (!options.skipSign) this.playSign(character);
   }
 
   playSign(character) {
