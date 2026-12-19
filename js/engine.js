@@ -2,16 +2,37 @@ import { CHARACTERS, CHARACTER_ORDER, ARCHIVE_SETS, standingSrc } from "./data/c
 import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
 import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
+import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
 const NICK_KEY = "khip_nickname";
 const SHOWTIME_START = 30 * 60 * 1000;
 const OPENING_CUTS = [
-  "[SHOWTIME - 00:30] 수많은 사랑을 받고 있는 래퍼들의 합동 스테이지, 관객석은 이미 꽉 차 있다.",
-  "수많은 팬들이 부르고 기다리는 SL00Z, KAY KAYO, JAE-ONE, Jane Doe, Lil Soda, NAFI, 그리고 Young ERROR까지 전부 이곳에 모여 있! 는데…",
-  "정작 무대에 올라갈 래퍼 7명이 아직도 준비를 안 끝냈다…?! 소파에 녹아내린 놈, 복도에서 멱살 잡기 10초 전인 놈, 커튼 뒤에 숨은 놈, USB 던져두고 딴짓하는 놈까지.",
-  "K-TRACE의 유일하게 성실한 매니저 {USER}, 오늘도 극한직업 출근 완료!",
-  "당 충전이든 쫄?이든 수단과 방법을 가리지 말고, 30분 안에 7명 전원 무대 위로 끌어올리자.",
+  {
+    tag: "[SHOWTIME - 00:30]",
+    text: "수많은 사랑을 받고 있는 래퍼들의 합동 스테이지, 관객석은 이미 꽉 차 있다.",
+    highlights: ["합동 스테이지"],
+  },
+  {
+    tag: "[BACKSTAGE]",
+    text: "수많은 팬들이 부르고 기다리는 SL00Z, KAY KAYO, JAE-ONE, Jane Doe, Lil Soda, NAFI, 그리고 Young ERROR까지 전부 이곳에 모여 있! 는데…",
+    highlights: ["전부 이곳에"],
+  },
+  {
+    tag: "[TROUBLE ×7]",
+    text: "정작 무대에 올라갈 래퍼 7명이 아직도 준비를 안 끝냈다…?! 소파에 녹아내린 놈, 복도에서 멱살 잡기 10초 전인 놈, 커튼 뒤에 숨은 놈, USB 던져두고 딴짓하는 놈까지.",
+    highlights: ["준비를 안 끝냈다…?!"],
+  },
+  {
+    tag: "[K-TRACE STAFF]",
+    text: "K-TRACE의 유일하게 성실한 매니저 {USER}, 오늘도 극한직업 출근 완료!",
+    highlights: ["{USER}"],
+  },
+  {
+    tag: "[MISSION]",
+    text: "당 충전이든 쫄?이든 수단과 방법을 가리지 말고, 30분 안에 7명 전원 무대 위로 끌어올리자.",
+    highlights: ["30분 안에 7명 전원"],
+  },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +51,51 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function highlightHtml(text, visible, highlights) {
+  const marks = new Array(text.length).fill(false);
+  highlights.forEach((word) => {
+    if (!word) return;
+    let from = text.indexOf(word);
+    while (from !== -1) {
+      for (let i = from; i < from + word.length; i += 1) marks[i] = true;
+      from = text.indexOf(word, from + word.length);
+    }
+  });
+  let html = "";
+  let open = false;
+  for (let i = 0; i < visible; i += 1) {
+    if (marks[i] !== open) {
+      html += marks[i] ? '<span class="hl">' : "</span>";
+      open = marks[i];
+    }
+    html += escapeHtml(text[i]);
+  }
+  if (open) html += "</span>";
+  return html;
+}
+
+function hashString(value) {
+  let h = 2166136261;
+  for (const ch of value) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function barcodeBars(seed, count = 46) {
+  let h = hashString(seed) || 1;
+  const bars = [];
+  for (let i = 0; i < count; i += 1) {
+    h ^= h << 13;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    h >>>= 0;
+    bars.push(1 + (h % 3));
+  }
+  return bars;
 }
 
 function formatTime(ms) {
@@ -80,6 +146,7 @@ export class GameEngine {
     const savedNick = localStorage.getItem(NICK_KEY) || "";
     if (savedNick) $("nick-input").value = savedNick;
     if (this.load()) $("btn-continue").classList.remove("hidden");
+    this.debug = HotspotTuner.enabled() ? new HotspotTuner() : null;
     this.bind();
     this.renderTitle();
   }
@@ -214,15 +281,21 @@ export class GameEngine {
   }
 
   showOpeningCut() {
-    const raw = OPENING_CUTS[this.openingIndex] || "";
-    this.openingLine = raw.replaceAll("{USER}", this.state.nickname);
+    const cut = OPENING_CUTS[this.openingIndex];
+    const fill = (value) => value.replaceAll("{USER}", this.state.nickname);
+    this.openingLine = fill(cut.text);
+    this.openingHighlights = cut.highlights.map(fill);
+    $("opening-tag").textContent = cut.tag;
+    const total = String(OPENING_CUTS.length).padStart(2, "0");
+    $("opening-count").textContent = `${String(this.openingIndex + 1).padStart(2, "0")} / ${total}`;
+    $("opening-progress").style.width = `${((this.openingIndex + 1) / OPENING_CUTS.length) * 100}%`;
     const el = $("opening-text");
-    el.textContent = "";
+    el.innerHTML = "";
     clearInterval(this.openingTimer);
     let i = 0;
     this.openingTimer = setInterval(() => {
       i += 1;
-      el.textContent = this.openingLine.slice(0, i);
+      el.innerHTML = highlightHtml(this.openingLine, i, this.openingHighlights);
       if (i >= this.openingLine.length) clearInterval(this.openingTimer);
     }, 22);
   }
@@ -231,7 +304,11 @@ export class GameEngine {
     if ($("opening-screen").classList.contains("hidden")) return;
     if ($("opening-text").textContent !== this.openingLine) {
       clearInterval(this.openingTimer);
-      $("opening-text").textContent = this.openingLine;
+      $("opening-text").innerHTML = highlightHtml(
+        this.openingLine,
+        this.openingLine.length,
+        this.openingHighlights
+      );
       return;
     }
     if (this.openingIndex < OPENING_CUTS.length - 1) {
@@ -289,15 +366,28 @@ export class GameEngine {
   renderHud() {
     const room = getRoom(this.state.roomId);
     $("hud-room").textContent = room.name;
-    const stamp = `SHOWTIME ${formatTime(this.state.showtimeMs)}`;
-    $("hud-timer").textContent = stamp;
-    $("phone-showtime").textContent = stamp;
+    const time = formatTime(this.state.showtimeMs);
+    $("hud-timer-digits").textContent = time;
+    $("hud-timer").classList.toggle(
+      "is-urgent",
+      !this.state.freepass && this.state.showtimeMs <= 5 * 60 * 1000
+    );
+    $("phone-showtime").textContent = `SHOWTIME ${time}`;
+    const done = this.resolvedCount();
+    $("hud-crew").innerHTML =
+      CHARACTER_ORDER.map((id) => `<i class="${this.state.resolved[id] ? "is-on" : ""}"></i>`).join("") +
+      `<b>${done}/${CHARACTER_ORDER.length}</b>`;
+    $("btn-freepass-hud").classList.toggle("is-on", Boolean(this.state.freepass));
+    $("btn-freepass-hud").querySelector(".hud-freepass-text").textContent = this.state.freepass
+      ? "FREEPASS ON"
+      : "FREEPASS";
   }
 
   renderRoom() {
     const room = getRoom(this.state.roomId);
     $("scene-bg").src = room.bg;
     $("scene-bg").alt = room.name;
+    $("scene-backdrop").style.backgroundImage = `url("${room.bg}")`;
     const layer = $("hotspot-layer");
     layer.innerHTML = "";
     room.hotspots.forEach((spot) => {
@@ -312,11 +402,12 @@ export class GameEngine {
       btn.dataset.id = spot.id;
       const label = document.createElement("span");
       label.className = "hotspot-label";
-      label.textContent = `▶ ${spot.label}`;
+      label.textContent = spot.label;
       btn.appendChild(label);
 
       let src = spot.src;
       if (spot.type === "character") {
+        btn.classList.add("is-character");
         const character = CHARACTERS[spot.characterId];
         const ready = this.state.resolved[character.id];
         src = ready ? character.sd.ready : character.sd.trouble;
@@ -325,7 +416,7 @@ export class GameEngine {
         btn.classList.add("is-nav");
         const sticker = document.createElement("span");
         sticker.className = "nav-sticker";
-        sticker.textContent = `▶ ${spot.label}`;
+        sticker.textContent = spot.label;
         btn.appendChild(sticker);
       } else if (src) {
         const img = document.createElement("img");
@@ -339,9 +430,13 @@ export class GameEngine {
       } else {
         btn.classList.add("is-zone");
       }
-      btn.addEventListener("click", () => this.onHotspot(spot));
+      btn.addEventListener("click", () => {
+        if (this.debug?.consumeClick()) return;
+        this.onHotspot(spot);
+      });
       layer.appendChild(btn);
     });
+    this.debug?.attach(room);
     this.renderHud();
     requestAnimationFrame(() => this.centerScene());
   }
@@ -558,6 +653,8 @@ export class GameEngine {
     this.setStanding(node.standing || "default");
     this.dialogue.lineIndex = 0;
     $("choice-list").innerHTML = "";
+    $("dialogue").classList.remove("has-choices");
+    $("btn-present").disabled = false;
     if (!node.lines?.length && node.choices?.length) {
       $("dialogue-text").textContent = "";
       this.fullLine = "";
@@ -643,6 +740,9 @@ export class GameEngine {
   renderChoices(choices) {
     const root = $("choice-list");
     root.innerHTML = "";
+    if (this.dialogue.presenting) this.togglePresent();
+    $("dialogue").classList.add("has-choices");
+    $("btn-present").disabled = true;
     choices.forEach((choice) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -664,6 +764,7 @@ export class GameEngine {
     $("btn-present").textContent = this.dialogue.presenting
       ? "아이템을 골라 줘"
       : "제시하기 / PRESENT";
+    $("btn-present").classList.toggle("is-on", this.dialogue.presenting);
     $("present-tray").classList.toggle("hidden", !this.dialogue.presenting);
     this.renderInventory();
     if (this.dialogue.presenting) this.toast("제시할 아이템을 눌러.");
@@ -677,6 +778,7 @@ export class GameEngine {
     }
     this.dialogue.presenting = false;
     $("btn-present").textContent = "제시하기 / PRESENT";
+    $("btn-present").classList.remove("is-on");
     $("present-tray").classList.add("hidden");
     if (itemId === "item_cereal" && this.dialogue.characterId === "slooz") {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_cereal");
@@ -756,6 +858,9 @@ export class GameEngine {
     $("game-screen").classList.remove("is-talking");
     this.state.selected = [];
     $("choice-list").innerHTML = "";
+    $("dialogue").classList.remove("has-choices");
+    $("btn-present").disabled = false;
+    $("btn-present").classList.remove("is-on");
     $("present-tray").classList.add("hidden");
     this.save();
     this.renderRoom();
@@ -771,7 +876,15 @@ export class GameEngine {
       if (this.state.roomId === room.id || (this.state.roomId === "bar" && room.id === "lounge")) {
         btn.classList.add("is-here");
       }
-      btn.textContent = `${room.short} · ${room.name}`;
+      const full = ROOMS[room.id] || room;
+      if (full.bg) btn.style.backgroundImage = `url("${full.bg}")`;
+      const locked = room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length;
+      const flag = btn.classList.contains("is-here")
+        ? '<span class="map-flag">HERE</span>'
+        : locked
+          ? `<span class="map-flag is-lock">LOCK ${this.resolvedCount()}/7</span>`
+          : "";
+      btn.innerHTML = `${flag}<span class="map-code">${escapeHtml(room.short)}</span><span class="map-name">${escapeHtml(room.name)}</span>`;
       btn.addEventListener("click", () => {
         if (room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length) {
           this.toast(`아직 무대에 올리지 못한 래퍼가 남아 있다. (${this.resolvedCount()}/7 완료)`);
@@ -793,11 +906,13 @@ export class GameEngine {
       btn.classList.toggle("is-on", btn.dataset.tab === tab);
     });
     $("phone-overlay").classList.remove("hidden");
+    document.body.classList.add("phone-open");
     this.renderPhone();
   }
 
   closePhone() {
     $("phone-overlay").classList.add("hidden");
+    document.body.classList.remove("phone-open");
   }
 
   renderPhone() {
@@ -812,42 +927,74 @@ export class GameEngine {
     });
   }
 
+  passSerial() {
+    return `KT-100K-${String(hashString(this.state.nickname) % 100000).padStart(5, "0")}`;
+  }
+
+  signedCount() {
+    return CHARACTER_ORDER.filter((id) => this.state.signs[id]).length;
+  }
+
   passHtml() {
-    const signs = CHARACTER_ORDER.map((id) => {
+    const slots = CHARACTER_ORDER.map((id) => {
       const character = CHARACTERS[id];
-      if (!this.state.signs[id]) {
-        return `<div class="sign-slot">${escapeHtml(character.name)} — 미획득</div>`;
-      }
-      const paths = character.signPaths.map((d) => `<path d="${d}" fill="none" stroke="#FF4F9A" stroke-width="3"></path>`).join("");
-      return `<div class="sign-slot">${escapeHtml(character.name)}<svg viewBox="0 0 230 80">${paths}</svg></div>`;
+      const name = `<span class="lam-slot-name">${escapeHtml(character.name)}</span>`;
+      if (!this.state.signs[id]) return `<div class="lam-slot is-lock">${name}</div>`;
+      const paths = character.signPaths.map((d) => `<path d="${d}"></path>`).join("");
+      return `<div class="lam-slot">${name}<svg viewBox="0 0 230 80" preserveAspectRatio="xMidYMid meet">${paths}</svg></div>`;
     }).join("");
+    const signed = this.signedCount();
+    const holo = `<div class="lam-slot lam-holo"><strong>100K</strong><span>${
+      signed === CHARACTER_ORDER.length ? "ALL CLEAR" : "BACKSTAGE"
+    }</span></div>`;
+    const bars = barcodeBars(this.state.nickname)
+      .map((w, i) => `<i style="width:${w}px;${i % 7 === 3 ? "margin-right:2px" : ""}"></i>`)
+      .join("");
     return `
-      <div class="vip-pass">
-        <h3>ALL-ACCESS VIP PASS</h3>
-        <p>STAFF ${escapeHtml(this.state.nickname)}</p>
-        <p>100K BACKSTAGE · SHOWTIME CREW</p>
-        ${signs}
+      <p class="phone-section-title">STAFF PASS <b>${signed}/${CHARACTER_ORDER.length}</b></p>
+      <div class="lam-pass">
+        <span class="lam-hole" aria-hidden="true"></span>
+        <div class="lam-head">
+          <img class="lam-logo" src="./assets/ui/logo_compact.png" alt="힙여필" />
+          <div class="lam-info">
+            <span class="lam-badge">ALL-ACCESS VIP PASS</span>
+            <p class="lam-event">국힙은 여친이 필요해 ♡ 100K BACKSTAGE</p>
+            <p class="lam-staff">STAFF : <b>${escapeHtml(this.state.nickname)}</b></p>
+          </div>
+        </div>
+        <div class="lam-code">
+          <div class="lam-barcode" aria-hidden="true">${bars}</div>
+          <div class="lam-serial">${this.passSerial()}<br />AREA · ALL</div>
+        </div>
+        <div class="lam-grid">${slots}${holo}</div>
+        <div class="lam-foot"><span>SIGNED <b>${signed}/${CHARACTER_ORDER.length}</b></span><span>VALID · SHOWTIME ONLY</span></div>
       </div>
-      <button id="btn-save-pass" class="btn btn-pink" type="button" style="width:100%;margin-top:10px;">
-        패스 PNG 저장
-      </button>
+      <button id="btn-save-pass" class="btn btn-pink pass-save" type="button">PNG 저장</button>
     `;
   }
 
   musicHtml() {
-    return `<div class="music-list">${CHARACTER_ORDER.map((id) => {
+    const open = CHARACTER_ORDER.filter((id) => this.state.music[id]).length;
+    return `<p class="phone-section-title">SOLO TRACKS <b>${open}/${CHARACTER_ORDER.length}</b></p>
+      <div class="music-list">${CHARACTER_ORDER.map((id) => {
       const character = CHARACTERS[id];
-      const open = this.state.music[id];
-      return `<div class="music-row ${open ? "" : "is-lock"}">
-        <strong>${escapeHtml(character.name)}</strong>
-        <div>${open ? escapeHtml(character.music.title) : "LOCKED"}</div>
-        ${open ? `<button class="btn btn-ink" data-play="${id}" type="button">PLAY</button>` : ""}
+      const unlocked = this.state.music[id];
+      const playing = this.playingId === id ? "is-playing" : "";
+      return `<div class="music-row ${unlocked ? playing : "is-lock"}" data-row="${id}">
+        <span class="music-disc" aria-hidden="true"></span>
+        <div class="music-meta">
+          <strong>${escapeHtml(character.name)}</strong>
+          <span>${unlocked ? escapeHtml(character.music.title) : "LOCKED"}</span>
+        </div>
+        ${unlocked ? `<button class="music-play" data-play="${id}" type="button">${this.playingId === id ? "PLAYING" : "PLAY"}</button>` : ""}
       </div>`;
     }).join("")}</div>`;
   }
 
   archiveHtml() {
-    return `<div class="archive-grid">${CHARACTER_ORDER.map((id) => {
+    const open = CHARACTER_ORDER.filter((id) => this.state.archive[id]).length;
+    return `<p class="phone-section-title">ARCHIVE <b>${open}/${CHARACTER_ORDER.length}</b></p>
+      <div class="archive-grid">${CHARACTER_ORDER.map((id) => {
       const character = CHARACTERS[id];
       const open = this.state.archive[id];
       const portrait = character.standing.resolved || character.sd.ready;
@@ -870,53 +1017,187 @@ export class GameEngine {
       .reverse()
       .map((line) => `<div class="log-row">${escapeHtml(line)}</div>`)
       .join("");
-    return `<p>EASTER EGG ${found}/4</p><div class="log-list">${rows || "<div class='log-row'>아직 기록 없음</div>"}</div>`;
+    return `<p class="phone-section-title">EASTER EGG <b>${found}/4</b></p><div class="log-list">${rows || "<div class='log-row'>아직 기록 없음</div>"}</div>`;
   }
 
   playTrack(id) {
     const character = CHARACTERS[id];
     if (!this.state.music[id]) return;
     this.audio.src = character.music.src;
-    this.audio.play().catch(() => this.toast("음악을 재생할 수 없어. 화면을 한 번 눌러 줘."));
+    this.playingId = id;
+    this.audio.play().catch(() => {
+      this.playingId = null;
+      this.toast("음악을 재생할 수 없어. 화면을 한 번 눌러 줘.");
+    });
+    if (this.phoneTab === "music") this.renderPhone();
   }
 
   async downloadPass() {
     const canvas = $("pass-canvas");
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#F6F6F2";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#0E0E11";
-    ctx.fillRect(40, 40, canvas.width - 80, canvas.height - 80);
-    ctx.fillStyle = "#FF4F9A";
-    ctx.font = "700 54px sans-serif";
-    ctx.fillText("ALL-ACCESS VIP PASS", 80, 130);
-    ctx.fillStyle = "#F6F6F2";
-    ctx.font = "36px sans-serif";
-    ctx.fillText(`STAFF  ${this.state.nickname}`, 80, 190);
-    ctx.fillText("100K BACKSTAGE CREW", 80, 240);
-
-    const signed = CHARACTER_ORDER.filter((id) => this.state.signs[id]);
-    signed.forEach((id, index) => {
-      const character = CHARACTERS[id];
-      const col = index % 2;
-      const row = Math.floor(index / 2);
-      const x = 80 + col * 640;
-      const y = 300 + row * 120;
-      ctx.fillStyle = "#FF82BC";
-      ctx.font = "24px sans-serif";
-      ctx.fillText(character.name, x, y);
-      ctx.strokeStyle = "#FF4F9A";
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      character.signPaths.forEach((d) => {
-        const path = new Path2D(d);
-        ctx.save();
-        ctx.translate(x, y + 10);
-        ctx.scale(1.6, 1.1);
-        ctx.stroke(path);
-        ctx.restore();
-      });
+    const W = canvas.width;
+    const H = canvas.height;
+    const DISPLAY = '"Space Grotesk", "Pretendard Variable", sans-serif';
+    const BODY = '"Pretendard Variable", Pretendard, sans-serif';
+    const MONO = '"JetBrains Mono", monospace';
+    await Promise.all([
+      document.fonts?.load(`700 40px ${DISPLAY}`),
+      document.fonts?.load(`700 40px ${BODY}`),
+      document.fonts?.load(`800 40px ${MONO}`),
+    ]).catch(() => {});
+    const logo = await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = "./assets/ui/logo_compact.png";
     });
+
+    const round = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    };
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#0E0E11";
+    ctx.fillRect(0, 0, W, H);
+
+    const card = { x: 70, y: 70, w: W - 140, h: H - 140 };
+    const grad = ctx.createLinearGradient(card.x, card.y, card.x + card.w, card.y + card.h);
+    grad.addColorStop(0, "#1D1D26");
+    grad.addColorStop(0.62, "#0E0E11");
+    round(card.x, card.y, card.w, card.h, 44);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    const glow = ctx.createRadialGradient(card.x + card.w * 0.85, card.y + 80, 0, card.x + card.w * 0.85, card.y + 80, 420);
+    glow.addColorStop(0, "rgba(255,79,154,0.28)");
+    glow.addColorStop(1, "rgba(255,79,154,0)");
+    ctx.fillStyle = glow;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#34343F";
+    ctx.stroke();
+
+    round(W / 2 - 90, card.y + 30, 180, 32, 16);
+    ctx.fillStyle = "#050507";
+    ctx.fill();
+    ctx.strokeStyle = "#34343F";
+    ctx.stroke();
+
+    const pad = card.x + 50;
+    const headY = card.y + 110;
+    round(pad, headY, 150, 150, 26);
+    ctx.fillStyle = "#F6F6F2";
+    ctx.fill();
+    if (logo) ctx.drawImage(logo, pad + 8, headY + 8, 134, 134);
+
+    const infoX = pad + 180;
+    ctx.fillStyle = "#FF4F9A";
+    ctx.fillRect(infoX, headY + 6, 380, 46);
+    ctx.fillStyle = "#0E0E11";
+    ctx.font = `700 26px ${DISPLAY}`;
+    ctx.textBaseline = "middle";
+    ctx.fillText("ALL-ACCESS VIP PASS", infoX + 14, headY + 30);
+    ctx.fillStyle = "#F6F6F2";
+    ctx.font = `700 30px ${BODY}`;
+    ctx.fillText("국힙은 여친이 필요해 ♡ 100K", infoX, headY + 88);
+    ctx.fillStyle = "#A0A0AA";
+    ctx.font = `800 26px ${MONO}`;
+    ctx.fillText("STAFF : ", infoX, headY + 132);
+    ctx.fillStyle = "#F6F6F2";
+    ctx.fillText(this.state.nickname, infoX + ctx.measureText("STAFF : ").width, headY + 132);
+
+    const codeY = headY + 190;
+    round(pad, codeY, card.w - 100, 120, 14);
+    ctx.fillStyle = "#F6F6F2";
+    ctx.fill();
+    let bx = pad + 24;
+    const barLimit = pad + card.w - 124 - 250;
+    ctx.fillStyle = "#0E0E11";
+    barcodeBars(this.state.nickname, 80).forEach((w, i) => {
+      if (bx + w * 3 > barLimit) return;
+      ctx.fillRect(bx, codeY + 22, w * 3, 76);
+      bx += w * 3 + 3 + (i % 7 === 3 ? 4 : 0);
+    });
+    ctx.textAlign = "right";
+    ctx.font = `800 24px ${MONO}`;
+    ctx.fillText(this.passSerial(), pad + card.w - 124, codeY + 46);
+    ctx.fillText("AREA · ALL", pad + card.w - 124, codeY + 80);
+    ctx.textAlign = "left";
+
+    const gridY = codeY + 160;
+    const gap = 20;
+    const cellW = (card.w - 100 - gap) / 2;
+    const cellH = 150;
+    const cells = [...CHARACTER_ORDER, "__holo"];
+    cells.forEach((id, index) => {
+      const x = pad + (index % 2) * (cellW + gap);
+      const y = gridY + Math.floor(index / 2) * (cellH + gap);
+      round(x, y, cellW, cellH, 16);
+      if (id === "__holo") {
+        const holo = ctx.createLinearGradient(x, y, x + cellW, y + cellH);
+        ["#FF9CCC", "#B9F3FF", "#FFD6EF", "#C7B6FF", "#FF7FB8"].forEach((c, i, arr) =>
+          holo.addColorStop(i / (arr.length - 1), c)
+        );
+        ctx.fillStyle = holo;
+        ctx.fill();
+        ctx.fillStyle = "#0E0E11";
+        ctx.textAlign = "center";
+        ctx.font = `700 56px ${DISPLAY}`;
+        ctx.fillText("100K", x + cellW / 2, y + cellH / 2 - 10);
+        ctx.font = `700 20px ${DISPLAY}`;
+        ctx.fillText(
+          this.signedCount() === CHARACTER_ORDER.length ? "ALL CLEAR" : "BACKSTAGE",
+          x + cellW / 2,
+          y + cellH / 2 + 38
+        );
+        ctx.textAlign = "left";
+        return;
+      }
+      const character = CHARACTERS[id];
+      const signed = this.state.signs[id];
+      ctx.fillStyle = signed ? "#0E0E11" : "#121218";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.setLineDash(signed ? [] : [10, 8]);
+      ctx.strokeStyle = signed ? "rgba(255,79,154,0.6)" : "#3A3A46";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = signed ? "#FF4F9A" : "#6C6C78";
+      ctx.font = `800 22px ${MONO}`;
+      ctx.fillText(character.name, x + 18, y + 28);
+      if (!signed) {
+        ctx.save();
+        ctx.translate(x + cellW / 2, y + cellH / 2 + 12);
+        ctx.rotate(-0.17);
+        ctx.fillStyle = "rgba(246,246,242,0.08)";
+        ctx.textAlign = "center";
+        ctx.font = `700 44px ${DISPLAY}`;
+        ctx.fillText("LOCKED", 0, 0);
+        ctx.restore();
+        return;
+      }
+      const scale = Math.min((cellW - 40) / 230, (cellH - 50) / 80);
+      ctx.save();
+      ctx.translate(x + (cellW - 230 * scale) / 2, y + 44);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = "#FF4F9A";
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(255,79,154,0.6)";
+      ctx.shadowBlur = 6;
+      character.signPaths.forEach((d) => ctx.stroke(new Path2D(d)));
+      ctx.restore();
+    });
+
+    const footY = card.y + card.h - 50;
+    ctx.font = `800 22px ${MONO}`;
+    ctx.fillStyle = "#A0A0AA";
+    ctx.fillText(`SIGNED ${this.signedCount()}/${CHARACTER_ORDER.length}`, pad, footY);
+    ctx.textAlign = "right";
+    ctx.fillText("VALID · SHOWTIME ONLY", pad + card.w - 100, footY);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
 
     const link = document.createElement("a");
     link.download = `vip-pass-${this.state.nickname}.png`;
