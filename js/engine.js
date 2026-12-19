@@ -3,6 +3,7 @@ import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
 import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
 import { kayoScript } from "./data/scripts/kayo.js";
+import { jaeoneScript } from "./data/scripts/jaeone.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -194,7 +195,11 @@ export class GameEngine {
       this.openPhone("pass");
     });
     document.querySelectorAll("[data-close]").forEach((btn) => {
-      btn.addEventListener("click", () => this.closeModals());
+      btn.addEventListener("click", () => {
+        const inspectOpen = !$("inspect-modal").classList.contains("hidden");
+        this.closeModals();
+        if (inspectOpen && btn.dataset.close === "inspect") this.startPendingRadio();
+      });
     });
     document.querySelectorAll(".phone-tab").forEach((btn) => {
       btn.addEventListener("click", () => this.openPhone(btn.dataset.tab));
@@ -213,8 +218,10 @@ export class GameEngine {
     }
     if ($("game-screen").classList.contains("hidden")) return;
     if (event.key === "Escape") {
+      const inspectOpen = !$("inspect-modal").classList.contains("hidden");
       this.closeModals();
       this.closePhone();
+      if (inspectOpen) this.startPendingRadio();
       return;
     }
     if (event.key === "m" || event.key === "M") this.openMap();
@@ -469,6 +476,8 @@ export class GameEngine {
         item_milk: "냉장고 구석에서 [미니 우유 팩]을 꺼냈다.",
         item_honey_tea:
           "보온 포트에서 김이 모락모락 나는 [꿀생강차]를 머그컵에 따랐다. 달달하고 알싸한 향이 난다.",
+        item_americano:
+          "에스프레소 머신에서 갓 뽑아낸 진한 [블랙 아메리카노]를 테이크아웃 컵에 담았다. 잠이 확 깰 만큼 쓰다.",
       };
       this.giveItem(spot.itemId, Boolean(customPickup[spot.itemId]));
       if (customPickup[spot.itemId]) this.toast(customPickup[spot.itemId]);
@@ -508,6 +517,7 @@ export class GameEngine {
         this.toast(`SECRET 등장! 옛날 씬의 흔적을 발견했다. (${this.eggCount()}/4)`);
       }
       if (spot.log && first) this.pushLog(spot.log);
+      if (spot.radioScene) this.pendingRadio = true;
       if (spot.text) {
         text = spot.text;
       } else if (spot.comingSoon) {
@@ -624,12 +634,13 @@ export class GameEngine {
   scriptFor(characterId) {
     if (characterId === "slooz") return sloozScript;
     if (characterId === "kayo") return kayoScript;
+    if (characterId === "jaeone") return jaeoneScript;
     return comingSoonScript(CHARACTERS[characterId]);
   }
 
-  startDialogue(characterId) {
+  startDialogue(characterId, nodeId) {
     const script = this.scriptFor(characterId);
-    const nodeId = script.start(this.state);
+    nodeId = nodeId || script.start(this.state);
     this.dialogue = {
       characterId,
       script,
@@ -654,6 +665,7 @@ export class GameEngine {
     const character = CHARACTERS[this.dialogue.characterId];
     $("name-tag").textContent = character.name;
     $("name-tag").style.borderBottomColor = character.accent;
+    $("btn-present").classList.toggle("hidden", Boolean(node.hidePresent));
     this.setStanding(node.standing || "default");
     this.dialogue.lineIndex = 0;
     $("choice-list").innerHTML = "";
@@ -687,6 +699,7 @@ export class GameEngine {
     const node = this.currentNode();
     const line = node.lines[this.dialogue.lineIndex];
     if (line.standing) this.setStanding(line.standing);
+    if (line.speaker) $("name-tag").textContent = line.speaker;
     this.fullLine = this.fillText(line.text);
     this.typeLine(this.fullLine);
   }
@@ -796,6 +809,14 @@ export class GameEngine {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_honey_tea");
       this.renderInventory();
     }
+    if (
+      itemId === "item_americano" &&
+      this.dialogue.characterId === "jaeone" &&
+      !this.state.resolved.jaeone
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_americano");
+      this.renderInventory();
+    }
     this.dialogue.nodeId = next;
     this.showNode();
   }
@@ -811,7 +832,9 @@ export class GameEngine {
     }
     if (effect === "resolveSlooz") this.resolveCharacter("slooz", { skipSign: true });
     if (effect === "resolveKayo") this.resolveCharacter("kayo", { skipSign: true });
+    if (effect === "resolveJaeone") this.resolveCharacter("jaeone", { skipSign: true });
     if (effect === "kayoBizcardEgg") this.notePrequel("jarymanePresented");
+    if (effect === "jaeoneRadioEgg") this.notePrequel("mrsevePresented");
     if (effect === "sloozCdEgg") this.notePrequel("m8bnotPresented");
     if (effect === "sloozTakeCassette") {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_cassette");
@@ -879,7 +902,7 @@ export class GameEngine {
     $("choice-list").innerHTML = "";
     $("dialogue").classList.remove("has-choices");
     $("btn-present").disabled = false;
-    $("btn-present").classList.remove("is-on");
+    $("btn-present").classList.remove("is-on", "hidden");
     $("present-tray").classList.add("hidden");
     this.save();
     this.renderRoom();
@@ -897,9 +920,18 @@ export class GameEngine {
       }
       const full = ROOMS[room.id] || room;
       if (full.bg) btn.style.backgroundImage = `url("${full.bg}")`;
-      const flag = btn.classList.contains("is-here") ? '<span class="map-flag">HERE</span>' : "";
+      const locked = room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length;
+      const flag = btn.classList.contains("is-here")
+        ? '<span class="map-flag">HERE</span>'
+        : locked
+          ? `<span class="map-flag is-lock">LOCK ${this.resolvedCount()}/7</span>`
+          : "";
       btn.innerHTML = `${flag}<span class="map-code">${escapeHtml(room.short)}</span><span class="map-name">${escapeHtml(room.name)}</span>`;
       btn.addEventListener("click", () => {
+        if (room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length) {
+          this.toast(`아직 무대에 올리지 못한 래퍼가 남아 있다. (${this.resolvedCount()}/7 완료)`);
+          return;
+        }
         this.state.roomId = room.id;
         this.closeModals();
         this.save();
@@ -1214,6 +1246,12 @@ export class GameEngine {
     link.href = canvas.toDataURL("image/png");
     link.click();
     this.toast("VIP 패스를 저장했어.");
+  }
+
+  startPendingRadio() {
+    if (!this.pendingRadio || this.dialogue) return;
+    this.pendingRadio = false;
+    this.startDialogue("jaeone", "radio");
   }
 
   closeModals() {

@@ -69,8 +69,8 @@ export const ITEMS = {
   },
   item_americano: {
     id: "item_americano",
-    name: "아메리카노",
-    desc: "쓰디쓴 아메리카노.",
+    name: "블랙 아메리카노",
+    desc: "에스프레소 머신에서 갓 뽑은, 잠이 확 깰 만큼 쓴 블랙 아메리카노.",
     src: "./assets/items/item_americano.webp",
   },
   item_espresso: {

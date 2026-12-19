@@ -121,7 +121,7 @@ export const CHARACTERS = {
     color: "#FF82BC",
     accent: "#FF4F9A",
     playable: true,
-    roomId: "stage",
+    roomId: "lounge",
     sd: {
       trouble: "./assets/sd/kayo_trouble.webp",
       ready: "./assets/sd/kayo_ready.webp",
@@ -130,7 +130,7 @@ export const CHARACTERS = {
       default: "./assets/standing/kayo_default.webp",
       trouble: "./assets/standing/kayo_trouble.webp",
       flustered: "./assets/standing/kayo_flustered.webp",
-      resolved: "./assets/standing/kayo_resolve.webp",
+      resolved: "./assets/standing/kayo_resolved.webp",
       soft: "./assets/standing/kayo_soft.webp",
     },
     music: {
@@ -142,17 +142,23 @@ export const CHARACTERS = {
   },
   jaeone: {
     id: "jaeone",
-    name: "JAEONE",
+    name: "JAE-ONE",
     nameKo: "재원",
     color: "#7A9A4A",
     accent: "#C6E07A",
-    playable: false,
+    playable: true,
     roomId: "office",
     sd: {
       trouble: "./assets/sd/jaeone_trouble.webp",
       ready: "./assets/sd/jaeone_ready.webp",
     },
-    standing: {},
+    standing: {
+      default: "./assets/standing/jaeone_default.webp",
+      trouble: "./assets/standing/jaeone_trouble.webp",
+      flustered: "./assets/standing/jaeone_flustered.webp",
+      resolved: "./assets/standing/jaeone_resolved.webp",
+      soft: "./assets/standing/jaeone_soft.webp",
+    },
     music: {
       title: "Cred Pass [Chiptune Remix]",
       src: "./assets/bgm/Cred Pass [Chiptune Remix].mp3",
