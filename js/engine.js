@@ -614,6 +614,7 @@ export class GameEngine {
       return;
     }
     const node = this.currentNode();
+    if (!node.lines.length) return;
     if (this.dialogue.lineIndex < node.lines.length - 1) {
       this.dialogue.lineIndex += 1;
       this.showLine();
