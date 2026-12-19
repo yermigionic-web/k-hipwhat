@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0E0E11" />
+    <title>국힙은 여친이 필요해 ♡ — 100K BACKSTAGE</title>
+    <link rel="icon" href="./assets/ui/logo_compact.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <section id="title-screen" class="screen title-screen" aria-label="타이틀">
+        <img class="title-bg" src="./assets/backgrounds/bg_title.webp" alt="" />
+        <div class="title-veil"></div>
+        <div class="title-stack">
+          <img
+            class="title-logo"
+            src="./assets/ui/logo_main.png"
+            alt="국힙은 여친이 필요해"
+          />
+          <p class="title-kicker">100K BACKSTAGE PASS</p>
+          <form id="nick-form" class="nick-form" autocomplete="off">
+            <label class="nick-label" for="nick-input">STAFF NAME</label>
+            <input
+              id="nick-input"
+              name="nickname"
+              maxlength="12"
+              placeholder="닉네임을 적어 줘"
+              required
+            />
+            <button class="btn btn-pink" type="submit">VIP PASS 발급</button>
+          </form>
+          <button id="btn-continue" class="btn btn-paper hidden" type="button">
+            이어서 하기
+          </button>
+          <button id="btn-freepass" class="btn btn-ink freepass-btn" type="button">
+            FREEPASS
+          </button>
+          <p class="title-hint">굿즈만 보고 싶다면 FREEPASS로 전부 해금할 수 있어.</p>
+        </div>
+      </section>
+
+      <section id="game-screen" class="screen game-screen hidden" aria-label="백스테이지">
+        <div class="stage-shell">
+          <div id="scene-viewport" class="scene-viewport">
+            <div id="scene-world" class="scene-world">
+              <img id="scene-bg" class="scene-bg" alt="" />
+              <div id="hotspot-layer" class="hotspot-layer"></div>
+            </div>
+          </div>
+
+          <header class="hud">
+            <img class="hud-logo" src="./assets/ui/logo_compact.png" alt="힙여필" />
+            <div class="hud-room sticker-tag" id="hud-room">VIP 라운지</div>
+            <div class="hud-timer sticker-tag" id="hud-timer">SHOWTIME 30:00</div>
+            <button id="btn-map-desk" class="btn btn-ink hud-btn desk-only" type="button">
+              MAP
+            </button>
+            <button id="btn-phone-desk" class="btn btn-ink hud-btn desk-only" type="button">
+              PHONE
+            </button>
+          </header>
+
+          <aside id="standing-layer" class="standing-layer hidden" aria-hidden="true">
+            <img id="standing-art" class="standing-art" alt="" />
+          </aside>
+
+          <div id="dialogue" class="dialogue hidden">
+            <div class="name-tag" id="name-tag">SL00Z</div>
+            <button id="btn-present" class="present-tape" type="button">
+              제시하기 / PRESENT
+            </button>
+            <p id="dialogue-text" class="dialogue-text"></p>
+            <div id="choice-list" class="choice-list"></div>
+            <div id="present-tray" class="present-tray hidden">
+              <p class="present-hint">제시할 아이템을 눌러 줘</p>
+              <div id="present-inventory" class="inventory"></div>
+            </div>
+            <button id="btn-advance" class="advance-hint" type="button">▼</button>
+          </div>
+
+          <footer class="control-deck">
+            <div class="deck-explore" id="deck-explore">
+              <div class="deck-actions mobile-only">
+                <button id="btn-map-mob" class="btn btn-ink" type="button">🗺️ MAP</button>
+                <button id="btn-phone-mob" class="btn btn-ink" type="button">📱 PHONE</button>
+              </div>
+              <div class="inventory-wrap">
+                <div class="inv-label">INVENTORY</div>
+                <div id="inventory" class="inventory" role="list"></div>
+                <button id="btn-craft" class="btn btn-pink craft-btn hidden" type="button">
+                  조합하기
+                </button>
+              </div>
+            </div>
+            <div class="deck-talk hidden" id="deck-talk">
+              <p class="deck-talk-copy">대화 중에는 아래 창에서 선택지를 고르면 돼.</p>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <div id="map-modal" class="modal hidden" role="dialog" aria-label="맵">
+        <div class="modal-card map-card">
+          <div class="modal-head">
+            <h2>BACKSTAGE MAP</h2>
+            <button class="btn btn-ink close-btn" data-close="map" type="button">닫기</button>
+          </div>
+          <div id="map-grid" class="map-grid"></div>
+        </div>
+      </div>
+
+      <div id="inspect-modal" class="modal hidden" role="dialog" aria-label="조사">
+        <div class="modal-card inspect-card">
+          <button class="btn btn-ink close-btn" data-close="inspect" type="button">닫기</button>
+          <img id="inspect-art" class="inspect-art" alt="" />
+          <p id="inspect-text" class="inspect-text"></p>
+        </div>
+      </div>
+
+      <div id="craft-modal" class="modal hidden" role="dialog" aria-label="조합">
+        <div class="modal-card craft-card">
+          <h2>CRAFT</h2>
+          <div class="craft-row">
+            <img id="craft-a" alt="" />
+            <span>+</span>
+            <img id="craft-b" alt="" />
+            <span>=</span>
+            <img id="craft-out" alt="" />
+          </div>
+          <p id="craft-line"></p>
+          <button id="btn-craft-ok" class="btn btn-pink" type="button">확인</button>
+        </div>
+      </div>
+
+      <div id="sign-modal" class="modal hidden" role="dialog" aria-label="사인 획득">
+        <div class="modal-card sign-card">
+          <p class="sign-kicker">SIGNED</p>
+          <h2 id="sign-title">SL00Z</h2>
+          <svg id="sign-svg" class="sign-svg" viewBox="0 0 230 80" aria-hidden="true"></svg>
+          <p>VIP 패스에 사인이 새겨졌어.</p>
+          <button id="btn-sign-ok" class="btn btn-pink" type="button">패스 확인</button>
+        </div>
+      </div>
+
+      <div id="phone-overlay" class="phone-overlay hidden" role="dialog" aria-label="스태프 폰">
+        <div class="phone-bezel">
+          <div class="phone-status">
+            <span id="phone-showtime">SHOWTIME 30:00</span>
+            <span class="phone-battery" aria-hidden="true">▮▮▮▯</span>
+          </div>
+          <nav class="phone-tabs" aria-label="폰 메뉴">
+            <button class="phone-tab is-on" data-tab="pass" type="button">PASS</button>
+            <button class="phone-tab" data-tab="music" type="button">MUSIC</button>
+            <button class="phone-tab" data-tab="archive" type="button">ARCHIVE</button>
+            <button class="phone-tab" data-tab="log" type="button">LOG</button>
+          </nav>
+          <div id="phone-body" class="phone-body"></div>
+          <button id="btn-phone-close" class="btn btn-paper phone-close" type="button">
+            폰 닫기
+          </button>
+        </div>
+      </div>
+
+      <div id="toast" class="toast hidden" role="status"></div>
+      <canvas id="pass-canvas" class="hidden" width="1400" height="860"></canvas>
+      <audio id="bgm-player" preload="none"></audio>
+    </div>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
