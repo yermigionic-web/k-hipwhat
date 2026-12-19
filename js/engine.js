@@ -1,6 +1,7 @@
 import { CHARACTERS, CHARACTER_ORDER, ARCHIVE_SETS, standingSrc } from "./data/characters.js";
 import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
+import { applyHotspotLayout } from "./hotspot-layout.js";
 import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
 import { kayoScript } from "./data/scripts/kayo.js";
 import { jaeoneScript } from "./data/scripts/jaeone.js";
@@ -403,10 +404,6 @@ export class GameEngine {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "hotspot";
-      btn.style.left = `${spot.x}%`;
-      btn.style.top = `${spot.y}%`;
-      btn.style.width = `${spot.w}%`;
-      btn.style.height = `${spot.h}%`;
       btn.dataset.id = spot.id;
       const label = document.createElement("span");
       label.className = "hotspot-label";
@@ -427,17 +424,21 @@ export class GameEngine {
         sticker.textContent = spot.label;
         btn.appendChild(sticker);
       } else if (src) {
+        const figure = document.createElement("span");
+        figure.className = "hotspot-figure";
         const img = document.createElement("img");
         img.src = src;
         img.alt = spot.label;
         img.addEventListener("error", () => {
-          img.remove();
+          figure.remove();
           btn.classList.add("is-zone");
         });
-        btn.appendChild(img);
+        figure.appendChild(img);
+        btn.appendChild(figure);
       } else {
         btn.classList.add("is-zone");
       }
+      applyHotspotLayout(btn, spot);
       btn.addEventListener("click", () => {
         if (this.debug?.consumeClick()) return;
         this.onHotspot(spot);

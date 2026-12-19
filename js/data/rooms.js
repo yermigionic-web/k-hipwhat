@@ -1,7 +1,8 @@
 /**
  * Room graph and hotspot layout.
  * Backgrounds live in ./assets/backgrounds/ (uploaded folder name).
- * Hotspot x/y/w/h are percentages of the 1344x768 stage.
+ * Hotspot x/y/width/h are percentages of the 1344x768 stage.
+ * Optional layout fields: width (falls back to w), flip, clipBottom, rotate, pad.
  */
 
 export const STAGE = { width: 1344, height: 768 };
@@ -55,10 +56,11 @@ export const ROOMS = {
         type: "character",
         characterId: "kayo",
         label: "KAY KAYO",
-        x: 33,
-        y: 43,
-        w: 14,
-        h: 40,
+        x: 80,
+        y: 39,
+        width: 25.5,
+        h: 51,
+        flip: true,
       },
       {
         id: "photobook",
@@ -304,10 +306,11 @@ export const ROOMS = {
         type: "character",
         characterId: "jaeone",
         label: "JAE-ONE",
-        x: 43,
-        y: 68,
-        w: 11,
-        h: 28,
+        x: 42,
+        y: 18,
+        width: 22,
+        h: 56,
+        clipBottom: 67,
       },
       {
         id: "egg_mrseve",
@@ -316,10 +319,10 @@ export const ROOMS = {
         label: "깜빡이는 무전기",
         src: "./assets/objects/egg_mrseve.webp",
         inspectSrc: "./assets/objects/egg_mrseve.webp",
-        x: 62,
-        y: 52,
-        w: 16,
-        h: 28,
+        x: 76,
+        y: 68,
+        width: 11.2,
+        h: 19.6,
         radioScene: true,
         log: "오피스 무전기로 Mrs.Eve의 통화를 받았다.",
         text: "정산서 더미 옆에 놓인 무전기에서 핑크색 수신 램프가 깜빡이고 있다. 통화 버튼을 눌러 보았다.",
@@ -340,10 +343,12 @@ export const ROOMS = {
         itemId: "item_bizcard",
         label: "명함",
         src: "./assets/items/item_bizcard.webp",
-        x: 22,
-        y: 62,
-        w: 10,
-        h: 14,
+        x: 19.5,
+        y: 73.5,
+        width: 5.5,
+        h: 4.3,
+        rotate: -6,
+        pad: 2.4,
       },
       {
         id: "pick_keycard",
