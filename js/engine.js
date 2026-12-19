@@ -2,6 +2,7 @@ import { CHARACTERS, CHARACTER_ORDER, ARCHIVE_SETS, standingSrc } from "./data/c
 import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
 import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
+import { kayoScript } from "./data/scripts/kayo.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -466,6 +467,8 @@ export class GameEngine {
       const customPickup = {
         item_cereal_dry: "[마른 시리얼 그릇]을 챙겼다. 우유 없이 먹으면 목이 턱 막힐 것 같다.",
         item_milk: "냉장고 구석에서 [미니 우유 팩]을 꺼냈다.",
+        item_honey_tea:
+          "보온 포트에서 김이 모락모락 나는 [꿀생강차]를 머그컵에 따랐다. 달달하고 알싸한 향이 난다.",
       };
       this.giveItem(spot.itemId, Boolean(customPickup[spot.itemId]));
       if (customPickup[spot.itemId]) this.toast(customPickup[spot.itemId]);
@@ -620,6 +623,7 @@ export class GameEngine {
 
   scriptFor(characterId) {
     if (characterId === "slooz") return sloozScript;
+    if (characterId === "kayo") return kayoScript;
     return comingSoonScript(CHARACTERS[characterId]);
   }
 
@@ -724,7 +728,7 @@ export class GameEngine {
       return;
     }
     if (last.effect) this.runEffect(last.effect);
-    if (last.effect === "playSloozSign") {
+    if (last.effect === "playSloozSign" || last.effect === "playSign") {
       this.save();
       return;
     }
@@ -784,6 +788,14 @@ export class GameEngine {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_cereal");
       this.renderInventory();
     }
+    if (
+      itemId === "item_honey_tea" &&
+      this.dialogue.characterId === "kayo" &&
+      !this.state.resolved.kayo
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_honey_tea");
+      this.renderInventory();
+    }
     this.dialogue.nodeId = next;
     this.showNode();
   }
@@ -793,23 +805,30 @@ export class GameEngine {
       this.state.showtimeMs = Math.max(0, this.state.showtimeMs - 3 * 60 * 1000);
       this.renderHud();
     }
-    if (effect === "playSloozSign") {
+    if (effect === "playSloozSign" || effect === "playSign") {
       this.signContinue = "sign_after";
-      this.playSign(CHARACTERS.slooz);
+      this.playSign(CHARACTERS[this.dialogue.characterId]);
     }
     if (effect === "resolveSlooz") this.resolveCharacter("slooz", { skipSign: true });
-    if (effect === "sloozCdEgg") {
-      if (!this.state.eggs.m8bnotPresented) {
-        this.state.eggs.m8bnotPresented = true;
-        this.pushLog("프리퀄 이스터에그 발견! 1/4");
-        this.toast("프리퀄 이스터에그 발견! 1/4");
-      }
-    }
+    if (effect === "resolveKayo") this.resolveCharacter("kayo", { skipSign: true });
+    if (effect === "kayoBizcardEgg") this.notePrequel("jarymanePresented");
+    if (effect === "sloozCdEgg") this.notePrequel("m8bnotPresented");
     if (effect === "sloozTakeCassette") {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_cassette");
       this.renderInventory();
     }
     this.save();
+  }
+
+  notePrequel(flag) {
+    if (this.state.eggs[flag]) return;
+    this.state.eggs[flag] = true;
+    const found = ["m8bnotPresented", "jarymanePresented", "mrsevePresented", "lilkellyPresented"].filter(
+      (id) => this.state.eggs[id]
+    ).length;
+    const line = `프리퀄 이스터에그 발견! ${found}/4`;
+    this.pushLog(line);
+    this.toast(line);
   }
 
   resolveCharacter(id, options = {}) {
@@ -878,18 +897,9 @@ export class GameEngine {
       }
       const full = ROOMS[room.id] || room;
       if (full.bg) btn.style.backgroundImage = `url("${full.bg}")`;
-      const locked = room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length;
-      const flag = btn.classList.contains("is-here")
-        ? '<span class="map-flag">HERE</span>'
-        : locked
-          ? `<span class="map-flag is-lock">LOCK ${this.resolvedCount()}/7</span>`
-          : "";
+      const flag = btn.classList.contains("is-here") ? '<span class="map-flag">HERE</span>' : "";
       btn.innerHTML = `${flag}<span class="map-code">${escapeHtml(room.short)}</span><span class="map-name">${escapeHtml(room.name)}</span>`;
       btn.addEventListener("click", () => {
-        if (room.id === "stage" && this.resolvedCount() < CHARACTER_ORDER.length) {
-          this.toast(`아직 무대에 올리지 못한 래퍼가 남아 있다. (${this.resolvedCount()}/7 완료)`);
-          return;
-        }
         this.state.roomId = room.id;
         this.closeModals();
         this.save();

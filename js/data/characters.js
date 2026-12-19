@@ -116,17 +116,23 @@ export const CHARACTERS = {
   },
   kayo: {
     id: "kayo",
-    name: "KAYO",
-    nameKo: "카요",
+    name: "KAY KAYO",
+    nameKo: "케이카요",
     color: "#FF82BC",
     accent: "#FF4F9A",
-    playable: false,
+    playable: true,
     roomId: "stage",
     sd: {
       trouble: "./assets/sd/kayo_trouble.webp",
       ready: "./assets/sd/kayo_ready.webp",
     },
-    standing: {},
+    standing: {
+      default: "./assets/standing/kayo_default.webp",
+      trouble: "./assets/standing/kayo_trouble.webp",
+      flustered: "./assets/standing/kayo_flustered.webp",
+      resolved: "./assets/standing/kayo_resolve.webp",
+      soft: "./assets/standing/kayo_soft.webp",
+    },
     music: {
       title: "Green Light [Chiptune Remix]",
       src: "./assets/bgm/Green Light [Chiptune Remix].mp3",
