@@ -1,0 +1,268 @@
+/**
+ * Seven-character roster. Standings exist for SL00Z only in this slice.
+ * SVG sign paths are drawn with stroke-dashoffset on the VIP pass.
+ */
+
+const SIGN = {
+  slooz: [
+    "M28 30 C 18 22, 18 40, 30 42 C 44 44, 42 60, 26 58",
+    "M52 24 L 52 60 L 74 60",
+    "M86 28 C 86 20, 104 20, 104 34 C 104 50, 86 52, 86 40 C 86 20, 104 20, 104 34",
+    "M116 28 C 116 20, 134 20, 134 34 C 134 50, 116 52, 116 40 C 116 20, 134 20, 134 34",
+    "M146 24 L 176 24 L 146 60 L 178 60",
+  ],
+  kayo: [
+    "M22 22 L 22 62",
+    "M22 42 L 46 22",
+    "M22 42 L 48 62",
+    "M60 62 L 74 22 L 88 62",
+    "M66 46 L 82 46",
+    "M100 22 L 114 42 L 128 22",
+    "M114 42 L 114 62",
+    "M142 28 C 142 18, 168 18, 168 42 C 168 66, 142 66, 142 42 C 142 18, 168 18, 168 42",
+  ],
+  jaeone: [
+    "M28 22 L 28 50 C 28 64, 14 64, 14 52",
+    "M44 62 L 58 22 L 72 62",
+    "M50 46 L 66 46",
+    "M84 22 L 84 62",
+    "M84 22 L 108 22",
+    "M84 42 L 104 42",
+    "M84 62 L 108 62",
+    "M122 28 C 122 18, 146 18, 146 42 C 146 66, 122 66, 122 42 C 122 18, 146 18, 146 42",
+    "M158 62 L 158 22 L 184 62 L 184 22",
+    "M196 22 L 196 62",
+    "M196 22 L 214 22",
+    "M196 42 L 210 42",
+    "M196 62 L 214 62",
+  ],
+  janedoe: [
+    "M18 22 L 18 50 C 18 64, 8 64, 8 52",
+    "M30 62 L 40 22 L 50 62",
+    "M34 46 L 46 46",
+    "M58 62 L 58 22 L 76 62 L 76 22",
+    "M86 22 L 86 62",
+    "M86 22 L 102 22",
+    "M86 42 L 100 42",
+    "M86 62 L 102 62",
+    "M112 22 L 130 22 L 130 42 C 130 62, 112 62, 112 42 L 112 22",
+    "M140 28 C 140 18, 156 18, 156 42 C 156 66, 140 66, 140 42 C 140 18, 156 18, 156 42",
+    "M166 22 L 166 62",
+    "M166 22 L 182 22",
+    "M166 42 L 180 42",
+    "M166 62 L 182 62",
+  ],
+  lilsoda: [
+    "M18 22 L 18 62 L 38 62",
+    "M50 22 L 50 62",
+    "M50 22 L 70 22",
+    "M62 22 L 62 62",
+    "M84 22 L 84 62 L 104 62",
+    "M116 28 C 128 16, 146 22, 140 36 C 134 48, 116 46, 122 58 C 128 68, 148 62, 146 50",
+    "M160 28 C 160 18, 184 18, 184 42 C 184 66, 160 66, 160 42 C 160 18, 184 18, 184 42",
+    "M196 22 L 220 22 L 220 42 C 220 62, 196 62, 196 42 L 196 22",
+    "M196 42 L 220 62",
+  ],
+  nafi: [
+    "M22 62 L 22 22 L 52 62 L 52 22",
+    "M66 62 L 80 22 L 94 62",
+    "M72 46 L 88 46",
+    "M106 22 L 106 62",
+    "M106 22 L 130 22",
+    "M106 42 L 126 42",
+    "M142 22 L 142 62",
+  ],
+  error: [
+    "M20 22 L 20 62",
+    "M20 22 L 44 22",
+    "M20 42 L 40 42",
+    "M20 62 L 44 62",
+    "M56 62 L 56 22 L 78 22 C 90 22, 90 42, 78 42 L 56 42",
+    "M78 42 L 92 62",
+    "M104 62 L 104 22 L 126 22 C 138 22, 138 42, 126 42 L 104 42",
+    "M126 42 L 140 62",
+    "M154 28 C 154 18, 178 18, 178 42 C 178 66, 154 66, 154 42 C 154 18, 178 18, 178 42",
+    "M190 62 L 190 22 L 212 22 C 224 22, 224 42, 212 42 L 190 42",
+    "M212 42 L 226 62",
+  ],
+};
+
+export const CHARACTERS = {
+  slooz: {
+    id: "slooz",
+    name: "SL00Z",
+    nameKo: "슬로즈",
+    color: "#C8C4BE",
+    accent: "#FF4F9A",
+    playable: true,
+    roomId: "lounge",
+    sd: {
+      trouble: "./assets/sd/slooz_trouble.webp",
+      ready: "./assets/sd/slooz_ready.webp",
+    },
+    standing: {
+      default: "./assets/standing/slooz_default.webp",
+      trouble: "./assets/standing/slooz_trouble.webp",
+      flustered: "./assets/standing/slooz_flustered.webp",
+      resolved: "./assets/standing/slooz_resolved.webp",
+      soft: "./assets/standing/slooz_soft.webp",
+    },
+    music: {
+      title: "배기 [Chiptune Remix]",
+      src: "./assets/bgm/배기 [Chiptune Remix].mp3",
+    },
+    archiveNote: "소파에서 안 일어나던 애가, 시리얼 한 그릇에 일어났다.",
+    signPaths: SIGN.slooz,
+  },
+  kayo: {
+    id: "kayo",
+    name: "KAYO",
+    nameKo: "카요",
+    color: "#FF82BC",
+    accent: "#FF4F9A",
+    playable: false,
+    roomId: "stage",
+    sd: {
+      trouble: "./assets/sd/kayo_trouble.webp",
+      ready: "./assets/sd/kayo_ready.webp",
+    },
+    standing: {},
+    music: {
+      title: "Green Light [Chiptune Remix]",
+      src: "./assets/bgm/Green Light [Chiptune Remix].mp3",
+    },
+    archiveNote: "무대 조명이 켜지기 직전, 컵을 든 채 웃고 있다.",
+    signPaths: SIGN.kayo,
+  },
+  jaeone: {
+    id: "jaeone",
+    name: "JAEONE",
+    nameKo: "재원",
+    color: "#7A9A4A",
+    accent: "#C6E07A",
+    playable: false,
+    roomId: "office",
+    sd: {
+      trouble: "./assets/sd/jaeone_trouble.webp",
+      ready: "./assets/sd/jaeone_ready.webp",
+    },
+    standing: {},
+    music: {
+      title: "Cred Pass [Chiptune Remix]",
+      src: "./assets/bgm/Cred Pass [Chiptune Remix].mp3",
+    },
+    archiveNote: "서류 더미 옆에서 모자를 눌러쓴 채 서 있다.",
+    signPaths: SIGN.jaeone,
+  },
+  janedoe: {
+    id: "janedoe",
+    name: "JANE DOE",
+    nameKo: "제인도",
+    color: "#FF6A2A",
+    accent: "#FF9A62",
+    playable: false,
+    roomId: "dressing",
+    sd: {
+      trouble: "./assets/sd/janedoe_trouble.webp",
+      ready: "./assets/sd/janedoe_ready.webp",
+    },
+    standing: {},
+    music: {
+      title: "개싸움 (Gasoline) [Chiptune Remix]",
+      src: "./assets/bgm/개싸움 (Gasoline) [Chiptune Remix].mp3",
+    },
+    archiveNote: "분장실 거울 앞에서 이를 드러내고 있다.",
+    signPaths: SIGN.janedoe,
+  },
+  lilsoda: {
+    id: "lilsoda",
+    name: "LIL SODA",
+    nameKo: "릴소다",
+    color: "#3D6BFF",
+    accent: "#8FB0FF",
+    playable: false,
+    roomId: "hallway",
+    sd: {
+      trouble: "./assets/sd/lilsoda_trouble.webp",
+      ready: "./assets/sd/lilsoda_ready.webp",
+    },
+    standing: {},
+    music: {
+      title: "ODOGWU [Chiptune Remix]",
+      src: "./assets/bgm/ODOGWU [Chiptune Remix].mp3",
+    },
+    archiveNote: "복도 바닥에 주저앉아 무릎을 끌어안고 있다.",
+    signPaths: SIGN.lilsoda,
+  },
+  nafi: {
+    id: "nafi",
+    name: "NAFI",
+    nameKo: "나피",
+    color: "#E8C9A0",
+    accent: "#F3E0C4",
+    playable: false,
+    roomId: "booth",
+    sd: {
+      trouble: "./assets/sd/nafi_trouble.webp",
+      ready: "./assets/sd/nafi_ready.webp",
+    },
+    standing: {},
+    music: {
+      title: "여신공포증 (Fear Of Gaia) [Chiptune Remix]",
+      src: "./assets/bgm/여신공포증 (Fear Of Gaia) [Chiptune Remix].mp3",
+    },
+    archiveNote: "부스 유리 너머로 앞모습과 뒷모습이 겹친다.",
+    signPaths: SIGN.nafi,
+  },
+  error: {
+    id: "error",
+    name: "ERROR",
+    nameKo: "에러",
+    color: "#6DFF8A",
+    accent: "#B6FFC6",
+    playable: false,
+    roomId: "booth",
+    sd: {
+      trouble: "./assets/sd/error_trouble.webp",
+      ready: "./assets/sd/error_ready.webp",
+    },
+    standing: {},
+    music: {
+      title: "조장 [Chiptune Remix]",
+      src: "./assets/bgm/조장 [Chiptune Remix].mp3",
+    },
+    archiveNote: "의자에 앉아 빨간 스위치를 만지작거린다.",
+    signPaths: SIGN.error,
+  },
+};
+
+export const CHARACTER_ORDER = [
+  "slooz",
+  "kayo",
+  "jaeone",
+  "janedoe",
+  "lilsoda",
+  "nafi",
+  "error",
+];
+
+export const ARCHIVE_SETS = [
+  { id: "album", label: "ALBUM" },
+  { id: "nun", label: "NUN" },
+  { id: "shrine", label: "SHRINE" },
+  { id: "baby", label: "BABY" },
+];
+
+export function getCharacter(id) {
+  return CHARACTERS[id] || null;
+}
+
+export function standingSrc(character, pose) {
+  if (!character) return "";
+  return (
+    character.standing[pose] ||
+    character.standing.default ||
+    character.sd.trouble ||
+    ""
+  );
+}
