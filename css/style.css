@@ -15,7 +15,6 @@
   --halftone-dot: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 0);
   --snap: 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   --shadow: 4px 4px 0 #0e0e11;
-  --shadow-pink: 5px 5px 0 #ff4f9a;
   --lift: 0 18px 48px rgba(0, 0, 0, 0.5);
   --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     "Noto Sans KR", sans-serif;
@@ -210,16 +209,21 @@ img {
 
 .title-kicker {
   margin: 0;
-  background: var(--paper-white);
-  color: var(--ink-black);
-  padding: 6px 14px;
-  border: 2px solid var(--ink-black);
-  box-shadow: var(--shadow-pink);
-  transform: rotate(-2deg);
+  max-width: 100%;
+  padding: 7px 16px 7px 14px;
+  background: rgba(14, 14, 18, 0.94);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: #fff;
+  border: 1px solid rgba(255, 79, 154, 0.5);
+  border-left: 3px solid #ff4f9a;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   text-align: center;
-  font-weight: 800;
-  font-size: 15px;
-  line-height: 1.4;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
 }
 
 .nick-form {
