@@ -1023,7 +1023,7 @@ export class GameEngine {
   playTrack(id) {
     const character = CHARACTERS[id];
     if (!this.state.music[id]) return;
-    this.audio.src = character.music.src;
+    this.audio.src = encodeURI(character.music.src);
     this.playingId = id;
     this.audio.play().catch(() => {
       this.playingId = null;
