@@ -653,6 +653,8 @@ export class GameEngine {
     this.setStanding(node.standing || "default");
     this.dialogue.lineIndex = 0;
     $("choice-list").innerHTML = "";
+    $("dialogue").classList.remove("has-choices");
+    $("btn-present").disabled = false;
     if (!node.lines?.length && node.choices?.length) {
       $("dialogue-text").textContent = "";
       this.fullLine = "";
@@ -738,6 +740,9 @@ export class GameEngine {
   renderChoices(choices) {
     const root = $("choice-list");
     root.innerHTML = "";
+    if (this.dialogue.presenting) this.togglePresent();
+    $("dialogue").classList.add("has-choices");
+    $("btn-present").disabled = true;
     choices.forEach((choice) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -759,6 +764,7 @@ export class GameEngine {
     $("btn-present").textContent = this.dialogue.presenting
       ? "아이템을 골라 줘"
       : "제시하기 / PRESENT";
+    $("btn-present").classList.toggle("is-on", this.dialogue.presenting);
     $("present-tray").classList.toggle("hidden", !this.dialogue.presenting);
     this.renderInventory();
     if (this.dialogue.presenting) this.toast("제시할 아이템을 눌러.");
@@ -772,6 +778,7 @@ export class GameEngine {
     }
     this.dialogue.presenting = false;
     $("btn-present").textContent = "제시하기 / PRESENT";
+    $("btn-present").classList.remove("is-on");
     $("present-tray").classList.add("hidden");
     if (itemId === "item_cereal" && this.dialogue.characterId === "slooz") {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_cereal");
@@ -851,6 +858,9 @@ export class GameEngine {
     $("game-screen").classList.remove("is-talking");
     this.state.selected = [];
     $("choice-list").innerHTML = "";
+    $("dialogue").classList.remove("has-choices");
+    $("btn-present").disabled = false;
+    $("btn-present").classList.remove("is-on");
     $("present-tray").classList.add("hidden");
     this.save();
     this.renderRoom();
