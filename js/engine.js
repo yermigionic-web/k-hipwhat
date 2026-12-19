@@ -1101,8 +1101,10 @@ export class GameEngine {
     ctx.fillStyle = "#F6F6F2";
     ctx.fill();
     let bx = pad + 24;
+    const barLimit = pad + card.w - 124 - 250;
     ctx.fillStyle = "#0E0E11";
-    barcodeBars(this.state.nickname, 60).forEach((w, i) => {
+    barcodeBars(this.state.nickname, 80).forEach((w, i) => {
+      if (bx + w * 3 > barLimit) return;
       ctx.fillRect(bx, codeY + 22, w * 3, 76);
       bx += w * 3 + 3 + (i % 7 === 3 ? 4 : 0);
     });
@@ -1151,7 +1153,7 @@ export class GameEngine {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = signed ? "#FF4F9A" : "#6C6C78";
-      ctx.font = `700 22px ${DISPLAY}`;
+      ctx.font = `800 22px ${MONO}`;
       ctx.fillText(character.name, x + 18, y + 28);
       if (!signed) {
         ctx.save();

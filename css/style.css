@@ -188,9 +188,10 @@ img {
   max-height: 100dvh;
   overflow-y: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   justify-items: center;
-  padding: max(20px, var(--safe-top)) 0 max(24px, var(--safe-bottom));
+  padding: max(20px, var(--safe-top)) 6px max(24px, var(--safe-bottom));
 }
 
 .title-logo {
@@ -245,6 +246,8 @@ img {
 }
 
 .nick-form input {
+  width: 100%;
+  min-width: 0;
   height: 52px;
   border: 2px solid var(--line);
   border-radius: 4px;
@@ -2172,7 +2175,7 @@ body.is-debug .hotspot-label {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .game-screen.is-talking .deck-actions {
+  .game-screen.is-talking .control-deck {
     display: none;
   }
 }
@@ -2235,4 +2238,8 @@ body.is-debug .hotspot-label {
   font-family: var(--font-name);
   font-weight: 800;
   letter-spacing: 0.02em;
+}
+
+.choice-list:not(:empty) ~ .advance-hint {
+  display: none;
 }
