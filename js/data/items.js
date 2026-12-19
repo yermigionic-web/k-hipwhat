@@ -63,14 +63,14 @@ export const ITEMS = {
   },
   item_honey_tea: {
     id: "item_honey_tea",
-    name: "꿀차",
-    desc: "목을 달래는 따뜻한 꿀차.",
+    name: "꿀생강차",
+    desc: "보온 포트에서 따른, 달달하고 알싸한 꿀생강차.",
     src: "./assets/items/item_honey_tea.webp",
   },
   item_americano: {
     id: "item_americano",
-    name: "아메리카노",
-    desc: "쓰디쓴 아메리카노.",
+    name: "블랙 아메리카노",
+    desc: "에스프레소 머신에서 갓 뽑은, 잠이 확 깰 만큼 쓴 블랙 아메리카노.",
     src: "./assets/items/item_americano.webp",
   },
   item_espresso: {
@@ -111,8 +111,8 @@ export const ITEMS = {
   },
   item_bizcard: {
     id: "item_bizcard",
-    name: "명함",
-    desc: "구겨진 명함 한 장.",
+    name: "일본 음향기업 명함",
+    desc: "마이크 샘플 박스 뚜껑 안쪽에 꽂혀 있던 명함.",
     src: "./assets/items/item_bizcard.webp",
   },
   item_cassette: {
