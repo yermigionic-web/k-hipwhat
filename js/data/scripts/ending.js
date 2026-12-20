@@ -1,4 +1,4 @@
-/** Main-stage backside ending. Character portraits use the current standing art until stage finals are added. */
+/** Main-stage backside ending. Relay lines switch to assets/stage/{id}_final.webp. */
 
 export const PREQUEL_EGG_IDS = ["m8bnot", "mrseve", "jarymane", "lilkelly"];
 

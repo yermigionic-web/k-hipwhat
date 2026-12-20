@@ -1530,8 +1530,7 @@ img {
 
 .sign-svg path {
   fill: none;
-  stroke: var(--punk-pink);
-  stroke-width: 3.2;
+  stroke: #FF4F9A;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0 0 4px rgba(255, 79, 154, 0.6));
@@ -1912,8 +1911,7 @@ img {
 
 .lam-slot svg path {
   fill: none;
-  stroke: var(--punk-pink);
-  stroke-width: 3;
+  stroke: #FF4F9A;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
