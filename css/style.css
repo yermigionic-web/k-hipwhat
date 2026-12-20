@@ -630,7 +630,7 @@ img {
   transform-origin: 50% 100%;
 }
 
-.hotspot.is-clipped {
+.hotspot.is-clipped .hotspot-figure {
   overflow: hidden;
 }
 

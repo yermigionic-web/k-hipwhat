@@ -29,21 +29,40 @@ export function applyHotspotLayout(btn, spot) {
   const figure = btn.querySelector(".hotspot-figure");
   if (!figure) return;
 
+  const img = figure.querySelector("img");
   if (clipped) {
     figure.style.left = "0";
     figure.style.top = "0";
     figure.style.width = "100%";
-    figure.style.height = `${(height / hitH) * 100}%`;
+    figure.style.height = "100%";
+    figure.style.overflow = "hidden";
+    figure.style.alignItems = "start";
+    if (img) {
+      img.style.height = `${(height / hitH) * 100}%`;
+      img.style.objectPosition = "center bottom";
+    }
   } else if (pad > 0) {
     figure.style.left = `${(pad / hitW) * 100}%`;
     figure.style.top = `${(pad / hitH) * 100}%`;
     figure.style.width = `${(width / hitW) * 100}%`;
     figure.style.height = `${(height / hitH) * 100}%`;
+    figure.style.overflow = "";
+    figure.style.alignItems = "";
+    if (img) {
+      img.style.height = "";
+      img.style.objectPosition = "";
+    }
   } else {
     figure.style.left = "0";
     figure.style.top = "0";
     figure.style.width = "100%";
     figure.style.height = "100%";
+    figure.style.overflow = "";
+    figure.style.alignItems = "";
+    if (img) {
+      img.style.height = "";
+      img.style.objectPosition = "";
+    }
   }
 
   const transforms = [];
