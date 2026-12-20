@@ -6,6 +6,7 @@ import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
 import { kayoScript } from "./data/scripts/kayo.js";
 import { jaeoneScript } from "./data/scripts/jaeone.js";
 import { janedoeScript } from "./data/scripts/janedoe.js";
+import { lilsodaScript } from "./data/scripts/lilsoda.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -719,6 +720,7 @@ export class GameEngine {
     if (characterId === "kayo") return kayoScript;
     if (characterId === "jaeone") return jaeoneScript;
     if (characterId === "janedoe") return janedoeScript;
+    if (characterId === "lilsoda") return lilsodaScript;
     return comingSoonScript(CHARACTERS[characterId]);
   }
 
@@ -912,6 +914,16 @@ export class GameEngine {
       this.renderInventory();
     }
     if (
+      this.dialogue.characterId === "lilsoda" &&
+      itemId === "item_blue_soda" &&
+      !this.state.resolved.lilsoda &&
+      !this.state.flags.lilsodaReady
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_blue_soda");
+      this.state.flags.lilsodaReady = true;
+      this.renderInventory();
+    }
+    if (
       this.dialogue.characterId === "janedoe" &&
       itemId === "item_inear" &&
       !this.state.resolved.janedoe &&
@@ -939,6 +951,7 @@ export class GameEngine {
     if (effect === "resolveKayo") this.resolveCharacter("kayo", { skipSign: true });
     if (effect === "resolveJaeone") this.resolveCharacter("jaeone", { skipSign: true });
     if (effect === "resolveJaneDoe") this.resolveCharacter("janedoe", { skipSign: true });
+    if (effect === "resolveLilsoda") this.resolveCharacter("lilsoda", { skipSign: true });
     if (effect === "janedoeRibbonEgg") this.notePrequel("lilkellyPresented");
     if (effect === "kayoBizcardEgg") this.notePrequel("jarymanePresented");
     if (effect === "jaeoneRadioEgg") this.notePrequel("mrsevePresented");
