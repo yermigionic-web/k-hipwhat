@@ -3,7 +3,7 @@
  * picks it up with no code change. Missing files render a COMING SOON card.
  *
  * Character cuts: assets/archive/{seriesId}/{characterId}.webp
- * Room cuts: assets/archive/30k_room/room_01.webp (label + unlockBy live here)
+ * Room cuts: assets/archive/30k_room/{id}.webp (label + unlockBy live here)
  */
 
 import { CHARACTER_ORDER, CHARACTERS } from "./characters.js";
@@ -42,17 +42,48 @@ function characterItems(seriesId, subtitles = null) {
 }
 
 function roomItems() {
-  return CHARACTER_ORDER.map((id, index) => {
-    const file = `room_${String(index + 1).padStart(2, "0")}`;
-    return {
-      id: file,
-      characterId: id,
-      label: CHARACTERS[id].name,
+  return [
+    {
+      id: "slooz_lilsoda",
+      characterId: "slooz",
+      label: "SL00Z · LIL SODA",
       subtitle: "",
-      src: `./assets/archive/30k_room/${file}.webp`,
-      unlockBy: [id],
-    };
-  });
+      src: "./assets/archive/30k_room/slooz_lilsoda.webp",
+      unlockBy: ["slooz", "lilsoda"],
+    },
+    {
+      id: "kayo",
+      characterId: "kayo",
+      label: CHARACTERS.kayo.name,
+      subtitle: "",
+      src: "./assets/archive/30k_room/kayo.webp",
+      unlockBy: ["kayo"],
+    },
+    {
+      id: "janedoe_jaeone",
+      characterId: "janedoe",
+      label: "JANE DOE · JAE-ONE",
+      subtitle: "",
+      src: "./assets/archive/30k_room/janedoe_jaeone.webp",
+      unlockBy: ["janedoe", "jaeone"],
+    },
+    {
+      id: "nafi",
+      characterId: "nafi",
+      label: CHARACTERS.nafi.name,
+      subtitle: "",
+      src: "./assets/archive/30k_room/nafi.webp",
+      unlockBy: ["nafi"],
+    },
+    {
+      id: "error",
+      characterId: "error",
+      label: CHARACTERS.error.name,
+      subtitle: "",
+      src: "./assets/archive/30k_room/error.webp",
+      unlockBy: ["error"],
+    },
+  ];
 }
 
 export const ARCHIVE_SERIES = [
@@ -81,7 +112,7 @@ export const ARCHIVE_SERIES = [
     id: "50k_game",
     badge: "50K",
     title: "게임 캐릭터가 되자",
-    aspect: "portrait",
+    aspect: "square",
     items: characterItems("50k_game"),
   },
   {
