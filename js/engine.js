@@ -5,6 +5,7 @@ import { applyHotspotLayout } from "./hotspot-layout.js";
 import { sloozScript, comingSoonScript } from "./data/scripts/slooz.js";
 import { kayoScript } from "./data/scripts/kayo.js";
 import { jaeoneScript } from "./data/scripts/jaeone.js";
+import { janedoeScript } from "./data/scripts/janedoe.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -135,6 +136,7 @@ export class GameEngine {
     this.state = defaultState();
     this.dialogue = null;
     this.phoneTab = "pass";
+    this.archiveSet = "crew";
     this.timerId = null;
     this.typeTimer = null;
     this.fullLine = "";
@@ -199,7 +201,10 @@ export class GameEngine {
       btn.addEventListener("click", () => {
         const inspectOpen = !$("inspect-modal").classList.contains("hidden");
         this.closeModals();
-        if (inspectOpen && btn.dataset.close === "inspect") this.startPendingRadio();
+        if (inspectOpen && btn.dataset.close === "inspect") {
+          this.startPendingRadio();
+          this.startPendingBabyArchive();
+        }
       });
     });
     document.querySelectorAll(".phone-tab").forEach((btn) => {
@@ -222,7 +227,10 @@ export class GameEngine {
       const inspectOpen = !$("inspect-modal").classList.contains("hidden");
       this.closeModals();
       this.closePhone();
-      if (inspectOpen) this.startPendingRadio();
+      if (inspectOpen) {
+        this.startPendingRadio();
+        this.startPendingBabyArchive();
+      }
       return;
     }
     if (event.key === "m" || event.key === "M") this.openMap();
@@ -479,6 +487,11 @@ export class GameEngine {
           "보온 포트에서 김이 모락모락 나는 [꿀생강차]를 머그컵에 따랐다. 달달하고 알싸한 향이 난다.",
         item_americano:
           "에스프레소 머신에서 갓 뽑아낸 진한 [블랙 아메리카노]를 테이크아웃 컵에 담았다. 잠이 확 깰 만큼 쓰다.",
+        item_water:
+          "카운터 구석에 놓여 있던 [미지근한 생수]를 챙겼다. 제인 도한테 이걸 그대로 줬다간 던질 것 같다.",
+        item_ice: "제빙기에서 [얼음]을 가득 퍼 왔다.",
+        item_inear:
+          "장비 케이스 옆 바닥에 굴러다니는 흰색 [인이어]를 주웠다. 아까 누군가 성질내다 떨어뜨린 모양이다.",
       };
       this.giveItem(spot.itemId, Boolean(customPickup[spot.itemId]));
       if (customPickup[spot.itemId]) this.toast(customPickup[spot.itemId]);
@@ -520,7 +533,7 @@ export class GameEngine {
       if (spot.log && first) this.pushLog(spot.log);
       if (spot.radioScene) this.pendingRadio = true;
       if (spot.text) {
-        text = spot.text;
+        text = !first && spot.repeatText ? spot.repeatText : spot.text;
       } else if (spot.comingSoon) {
         text = `${spot.label}. 프리퀄 조각은 확인했지만, 해당 캐릭터 루트는 COMING SOON.`;
       } else if (spot.giveItem) {
@@ -528,6 +541,13 @@ export class GameEngine {
       }
       this.save();
       this.renderInventory();
+    }
+    if (spot.openArchive === "baby") {
+      this.state.flags.babyArchive = true;
+      this.archiveSet = "baby";
+      this.pendingBabyArchive = true;
+      this.pushLog(spot.text);
+      this.save();
     }
     $("inspect-text").textContent = text;
     $("inspect-modal").classList.remove("hidden");
@@ -613,9 +633,7 @@ export class GameEngine {
     const itemB = getItem(recipe.inputs[1]).name;
     const result = getItem(recipe.output).name;
     const craftLine =
-      recipe.id === "cereal"
-        ? recipe.line
-        : `조합 성공! [${itemA}] + [${itemB}] → [${result}] 완성.`;
+      recipe.line || `조합 성공! [${itemA}] + [${itemB}] → [${result}] 완성.`;
     this.state.inventory = this.state.inventory.filter(
       (id) => id !== recipe.inputs[0] && id !== recipe.inputs[1]
     );
@@ -636,6 +654,7 @@ export class GameEngine {
     if (characterId === "slooz") return sloozScript;
     if (characterId === "kayo") return kayoScript;
     if (characterId === "jaeone") return jaeoneScript;
+    if (characterId === "janedoe") return janedoeScript;
     return comingSoonScript(CHARACTERS[characterId]);
   }
 
@@ -818,6 +837,27 @@ export class GameEngine {
       this.state.inventory = this.state.inventory.filter((id) => id !== "item_americano");
       this.renderInventory();
     }
+    if (
+      this.dialogue.characterId === "janedoe" &&
+      itemId === "item_ice_water" &&
+      !this.state.resolved.janedoe &&
+      (this.state.flags.janedoeStep || 0) < 1
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_ice_water");
+      this.state.flags.janedoeStep = 1;
+      this.renderInventory();
+    }
+    if (
+      this.dialogue.characterId === "janedoe" &&
+      itemId === "item_inear" &&
+      !this.state.resolved.janedoe &&
+      (this.state.flags.janedoeStep || 0) >= 1 &&
+      (this.state.flags.janedoeStep || 0) < 2
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_inear");
+      this.state.flags.janedoeStep = 2;
+      this.renderInventory();
+    }
     this.dialogue.nodeId = next;
     this.showNode();
   }
@@ -834,6 +874,8 @@ export class GameEngine {
     if (effect === "resolveSlooz") this.resolveCharacter("slooz", { skipSign: true });
     if (effect === "resolveKayo") this.resolveCharacter("kayo", { skipSign: true });
     if (effect === "resolveJaeone") this.resolveCharacter("jaeone", { skipSign: true });
+    if (effect === "resolveJaneDoe") this.resolveCharacter("janedoe", { skipSign: true });
+    if (effect === "janedoeRibbonEgg") this.notePrequel("lilkellyPresented");
     if (effect === "kayoBizcardEgg") this.notePrequel("jarymanePresented");
     if (effect === "jaeoneRadioEgg") this.notePrequel("mrsevePresented");
     if (effect === "sloozCdEgg") this.notePrequel("m8bnotPresented");
@@ -968,6 +1010,12 @@ export class GameEngine {
     body.querySelectorAll("[data-play]").forEach((btn) => {
       btn.addEventListener("click", () => this.playTrack(btn.dataset.play));
     });
+    body.querySelectorAll("[data-archive]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.archiveSet = btn.dataset.archive;
+        this.renderPhone();
+      });
+    });
   }
 
   passSerial() {
@@ -1036,7 +1084,26 @@ export class GameEngine {
 
   archiveHtml() {
     const open = CHARACTER_ORDER.filter((id) => this.state.archive[id]).length;
+    const babyOpen = Boolean(this.state.flags.babyArchive);
+    const tabs = `<div class="archive-tabs">
+        <button class="archive-tab ${this.archiveSet === "baby" ? "" : "is-on"}" data-archive="crew" type="button">CREW</button>
+        <button class="archive-tab ${this.archiveSet === "baby" ? "is-on" : ""}" data-archive="baby" type="button">BABY</button>
+      </div>`;
+    if (this.archiveSet === "baby") {
+      const body = babyOpen
+        ? `<article class="archive-card">
+            <strong>BABY</strong>
+            <p>래퍼들의 앳된 과거 스냅 사진들이 압정으로 꽂혀 있다.</p>
+          </article>`
+        : `<article class="archive-card is-lock">
+            <strong>BABY</strong>
+            <p>복도 코르크보드를 조사하면 열린다.</p>
+            <div class="archive-thumb">LOCK</div>
+          </article>`;
+      return `<p class="phone-section-title">ARCHIVE <b>${babyOpen ? "BABY" : "LOCK"}</b></p>${tabs}${body}`;
+    }
     return `<p class="phone-section-title">ARCHIVE <b>${open}/${CHARACTER_ORDER.length}</b></p>
+      ${tabs}
       <div class="archive-grid">${CHARACTER_ORDER.map((id) => {
       const character = CHARACTERS[id];
       const open = this.state.archive[id];
@@ -1253,6 +1320,13 @@ export class GameEngine {
     if (!this.pendingRadio || this.dialogue) return;
     this.pendingRadio = false;
     this.startDialogue("jaeone", "radio");
+  }
+
+  startPendingBabyArchive() {
+    if (!this.pendingBabyArchive || this.dialogue) return;
+    this.pendingBabyArchive = false;
+    this.archiveSet = "baby";
+    this.openPhone("archive");
   }
 
   closeModals() {
