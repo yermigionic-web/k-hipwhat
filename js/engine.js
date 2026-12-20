@@ -8,6 +8,7 @@ import { jaeoneScript } from "./data/scripts/jaeone.js";
 import { janedoeScript } from "./data/scripts/janedoe.js";
 import { lilsodaScript } from "./data/scripts/lilsoda.js";
 import { nafiScript } from "./data/scripts/nafi.js";
+import { errorScript } from "./data/scripts/error.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -558,6 +559,11 @@ export class GameEngine {
         item_water:
           "카운터 구석에 놓여 있던 [미지근한 생수]를 챙겼다. 제인 도한테 이걸 그대로 줬다간 던질 것 같다.",
         item_ice: "제빙기에서 [얼음]을 가득 퍼 왔다.",
+        item_energy:
+          "냉장고에서 고카페인 [에너지 드링크] 캔을 챙겼다. 한 모금만 마셔도 심장이 글리치 날 것 같은 비주얼이다.",
+        item_jelly: "스낵 바구니에서 새콤달콤한 [신맛 젤리] 봉지를 집었다.",
+        item_usb:
+          "믹싱 콘솔 옆 케이블 더미 사이에 형광 스티커가 붙은 [비트 USB]가 아무렇게나 던져져 있다. 오늘 무대 MR이 들어 있는 모양이다.",
         item_inear:
           "장비 케이스 옆 바닥에 굴러다니는 흰색 [인이어]를 주웠다. 아까 누군가 성질내다 떨어뜨린 모양이다.",
       };
@@ -588,6 +594,22 @@ export class GameEngine {
     $("inspect-art").src = spot.inspectSrc || spot.src || "";
     $("inspect-art").classList.toggle("hidden", !(spot.inspectSrc || spot.src));
     let text = spot.text || `${josa(spot.label, "을/를")} 살펴봤다.`;
+    if (spot.id === "console") {
+      const found =
+        this.state.picked.item_cassette || this.state.inventory.includes("item_cassette");
+      if (!found) {
+        this.giveItem("item_cassette", true);
+        this.state.picked.item_cassette = true;
+        this.pushLog(spot.text);
+        this.toast("콘솔 뒤 장비 랙에서 [낡은 데모 카세트]를 발견했다.");
+        $("inspect-art").src = "./assets/items/item_cassette.webp";
+        $("inspect-art").classList.remove("hidden");
+      } else {
+        text = spot.repeatText || spot.text;
+      }
+      this.save();
+      this.renderInventory();
+    }
     if (spot.type === "egg") {
       const first = !this.state.eggs[spot.eggId];
       this.state.eggs[spot.eggId] = true;
@@ -725,6 +747,7 @@ export class GameEngine {
     if (characterId === "janedoe") return janedoeScript;
     if (characterId === "lilsoda") return lilsodaScript;
     if (characterId === "nafi") return nafiScript;
+    if (characterId === "error") return errorScript;
     return comingSoonScript(CHARACTERS[characterId]);
   }
 
@@ -948,6 +971,27 @@ export class GameEngine {
       this.state.flags.janedoeStep = 2;
       this.renderInventory();
     }
+    if (
+      this.dialogue.characterId === "error" &&
+      itemId === "item_dopamine_set" &&
+      !this.state.resolved.error &&
+      (this.state.flags.errorStep || 0) < 1
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_dopamine_set");
+      this.state.flags.errorStep = 1;
+      this.renderInventory();
+    }
+    if (
+      this.dialogue.characterId === "error" &&
+      itemId === "item_usb" &&
+      !this.state.resolved.error &&
+      (this.state.flags.errorStep || 0) >= 1 &&
+      (this.state.flags.errorStep || 0) < 2
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_usb");
+      this.state.flags.errorStep = 2;
+      this.renderInventory();
+    }
     this.dialogue.nodeId = next;
     this.showNode();
   }
@@ -967,6 +1011,8 @@ export class GameEngine {
     if (effect === "resolveJaneDoe") this.resolveCharacter("janedoe", { skipSign: true });
     if (effect === "resolveLilsoda") this.resolveCharacter("lilsoda", { skipSign: true });
     if (effect === "resolveNafi") this.resolveCharacter("nafi", { skipSign: true });
+    if (effect === "resolveError") this.resolveCharacter("error", { skipSign: true });
+    if (effect === "errorCassetteEgg") this.notePrequel("easyMessPresented");
     if (effect === "janedoeRibbonEgg") this.notePrequel("lilkellyPresented");
     if (effect === "kayoBizcardEgg") this.notePrequel("jarymanePresented");
     if (effect === "jaeoneRadioEgg") this.notePrequel("mrsevePresented");
@@ -981,10 +1027,14 @@ export class GameEngine {
   notePrequel(flag) {
     if (this.state.eggs[flag]) return;
     this.state.eggs[flag] = true;
-    const found = ["m8bnotPresented", "jarymanePresented", "mrsevePresented", "lilkellyPresented"].filter(
-      (id) => this.state.eggs[id]
-    ).length;
-    const line = `프리퀄 이스터에그 발견! ${found}/4`;
+    const found = [
+      "m8bnotPresented",
+      "jarymanePresented",
+      "mrsevePresented",
+      "lilkellyPresented",
+      "easyMessPresented",
+    ].filter((id) => this.state.eggs[id]).length;
+    const line = `프리퀄 이스터에그 발견! ${found}/5`;
     this.pushLog(line);
     this.toast(line);
   }
