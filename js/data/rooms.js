@@ -307,10 +307,10 @@ export const ROOMS = {
         characterId: "jaeone",
         label: "JAE-ONE",
         x: 50.5,
-        y: 26,
+        y: 30,
         width: 20.8,
         h: 52.8,
-        clipBottom: 76.2,
+        clipBottom: 80.2,
       },
       {
         id: "egg_mrseve",
