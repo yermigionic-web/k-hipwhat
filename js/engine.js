@@ -7,6 +7,7 @@ import { kayoScript } from "./data/scripts/kayo.js";
 import { jaeoneScript } from "./data/scripts/jaeone.js";
 import { janedoeScript } from "./data/scripts/janedoe.js";
 import { lilsodaScript } from "./data/scripts/lilsoda.js";
+import { nafiScript } from "./data/scripts/nafi.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -552,6 +553,8 @@ export class GameEngine {
           "보온 포트에서 김이 모락모락 나는 [꿀생강차]를 머그컵에 따랐다. 달달하고 알싸한 향이 난다.",
         item_americano:
           "에스프레소 머신에서 갓 뽑아낸 진한 [블랙 아메리카노]를 테이크아웃 컵에 담았다. 잠이 확 깰 만큼 쓰다.",
+        item_espresso:
+          "데미타세 잔에 갓 추출한 진한 [에스프레소]를 챙겼다. 크레마가 짙게 올라와 있다.",
         item_water:
           "카운터 구석에 놓여 있던 [미지근한 생수]를 챙겼다. 제인 도한테 이걸 그대로 줬다간 던질 것 같다.",
         item_ice: "제빙기에서 [얼음]을 가득 퍼 왔다.",
@@ -721,6 +724,7 @@ export class GameEngine {
     if (characterId === "jaeone") return jaeoneScript;
     if (characterId === "janedoe") return janedoeScript;
     if (characterId === "lilsoda") return lilsodaScript;
+    if (characterId === "nafi") return nafiScript;
     return comingSoonScript(CHARACTERS[characterId]);
   }
 
@@ -924,6 +928,16 @@ export class GameEngine {
       this.renderInventory();
     }
     if (
+      this.dialogue.characterId === "nafi" &&
+      itemId === "item_espresso" &&
+      !this.state.resolved.nafi &&
+      !this.state.flags.nafiReady
+    ) {
+      this.state.inventory = this.state.inventory.filter((id) => id !== "item_espresso");
+      this.state.flags.nafiReady = true;
+      this.renderInventory();
+    }
+    if (
       this.dialogue.characterId === "janedoe" &&
       itemId === "item_inear" &&
       !this.state.resolved.janedoe &&
@@ -952,6 +966,7 @@ export class GameEngine {
     if (effect === "resolveJaeone") this.resolveCharacter("jaeone", { skipSign: true });
     if (effect === "resolveJaneDoe") this.resolveCharacter("janedoe", { skipSign: true });
     if (effect === "resolveLilsoda") this.resolveCharacter("lilsoda", { skipSign: true });
+    if (effect === "resolveNafi") this.resolveCharacter("nafi", { skipSign: true });
     if (effect === "janedoeRibbonEgg") this.notePrequel("lilkellyPresented");
     if (effect === "kayoBizcardEgg") this.notePrequel("jarymanePresented");
     if (effect === "jaeoneRadioEgg") this.notePrequel("mrsevePresented");

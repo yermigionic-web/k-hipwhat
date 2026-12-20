@@ -269,12 +269,32 @@ export const ROOMS = {
   },
   dressing: {
     id: "dressing",
-    name: "분장실",
-    short: "DRESS",
+    name: "파우더룸",
+    short: "POWDER",
     bg: "./assets/backgrounds/bg_dressing.webp",
     map: true,
-    focusX: 0.7,
+    focusX: 0.3,
     hotspots: [
+      {
+        id: "vanity",
+        type: "inspect",
+        label: "화장대 거울",
+        x: 8,
+        y: 14,
+        width: 42,
+        h: 42,
+        text: "립스틱, 브러시, 큐시트가 자로 잰 듯 90도 각도로 정렬되어 있다. 누군가 극도로 피곤할 때만 나오는 습관의 흔적이다.",
+      },
+      {
+        id: "nafi",
+        type: "character",
+        characterId: "nafi",
+        label: "NAFI",
+        x: 18,
+        y: 52,
+        width: 24,
+        h: 44,
+      },
       {
         id: "lilsoda",
         type: "character",
@@ -365,16 +385,6 @@ export const ROOMS = {
     map: true,
     focusX: 0.48,
     hotspots: [
-      {
-        id: "nafi",
-        type: "character",
-        characterId: "nafi",
-        label: "NAFI",
-        x: 8,
-        y: 34,
-        w: 20,
-        h: 48,
-      },
       {
         id: "error",
         type: "character",
