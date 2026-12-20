@@ -1,4 +1,4 @@
-/** NAFI booth dialogue, espresso resolve, and prequel present reactions. */
+/** NAFI powder-room dialogue, espresso resolve, and prequel present reactions. */
 
 const ENERGY = new Set(["item_energy", "item_dopamine_set"]);
 const CEREAL = new Set(["item_cereal", "item_cereal_dry"]);

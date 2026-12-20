@@ -214,7 +214,7 @@ export const CHARACTERS = {
       title: "여신공포증 (Fear Of Gaia) [Chiptune Remix]",
       src: "./assets/bgm/여신공포증 (Fear Of Gaia) [Chiptune Remix].mp3",
     },
-    archiveNote: "분장실 바닥에 주저앉아 무릎을 끌어안고 있다.",
+    archiveNote: "파우더룸 바닥에 주저앉아 무릎을 끌어안고 있다.",
     signPaths: SIGN.lilsoda,
   },
   nafi: {
@@ -224,7 +224,7 @@ export const CHARACTERS = {
     color: "#E8C9A0",
     accent: "#F3E0C4",
     playable: true,
-    roomId: "booth",
+    roomId: "dressing",
     sd: {
       trouble: "./assets/sd/nafi_trouble.webp",
       ready: "./assets/sd/nafi_ready.webp",
@@ -234,7 +234,7 @@ export const CHARACTERS = {
       title: "Green Light [Chiptune Remix]",
       src: "./assets/bgm/Green Light [Chiptune Remix].mp3",
     },
-    archiveNote: "부스 유리 너머로 앞모습과 뒷모습이 겹친다.",
+    archiveNote: "파우더룸 거울 앞에서 앞모습과 뒷모습이 겹친다.",
     signPaths: SIGN.nafi,
   },
   error: {
