@@ -310,7 +310,7 @@ export const ROOMS = {
         y: 30,
         width: 20.8,
         h: 52.8,
-        clipBottom: 80.2,
+        clipBottom: 75,
       },
       {
         id: "egg_mrseve",
