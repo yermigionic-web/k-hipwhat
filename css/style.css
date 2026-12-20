@@ -659,6 +659,19 @@ img {
   filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 10px rgba(255, 79, 154, 0.9));
 }
 
+.hotspot.is-alpha:hover img {
+  animation:
+    glint 3.2s ease-in-out infinite,
+    breathe 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.75));
+}
+
+.hotspot.is-alpha.is-hot img,
+.hotspot.is-alpha:focus-visible img {
+  animation: none;
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 10px rgba(255, 79, 154, 0.9));
+}
+
 .scene-bg {
   transition: filter 0.35s ease;
 }
@@ -811,6 +824,15 @@ img {
 .hotspot:hover .hotspot-label,
 .hotspot:focus-visible .hotspot-label,
 .hotspot.is-lit .hotspot-label {
+  opacity: 1;
+}
+
+.hotspot.is-alpha:hover .hotspot-label {
+  opacity: 0;
+}
+
+.hotspot.is-alpha.is-hot .hotspot-label,
+.hotspot.is-alpha:focus-visible .hotspot-label {
   opacity: 1;
 }
 
