@@ -223,7 +223,7 @@ export const CHARACTERS = {
     nameKo: "나피",
     color: "#E8C9A0",
     accent: "#F3E0C4",
-    playable: false,
+    playable: true,
     roomId: "booth",
     sd: {
       trouble: "./assets/sd/nafi_trouble.webp",

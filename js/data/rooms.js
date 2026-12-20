@@ -285,6 +285,16 @@ export const ROOMS = {
         width: 19.1,
         h: 44.5,
       },
+      {
+        id: "vanity",
+        type: "inspect",
+        label: "화장대 거울",
+        x: 4,
+        y: 16,
+        width: 48,
+        h: 62,
+        text: "립스틱, 브러시, 큐시트가 자로 잰 듯 90도 각도로 정렬되어 있다. 누군가 극도로 피곤할 때만 나오는 습관의 흔적이다.",
+      },
     ],
   },
   office: {
@@ -363,7 +373,7 @@ export const ROOMS = {
     short: "BOOTH",
     bg: "./assets/backgrounds/bg_booth.webp",
     map: true,
-    focusX: 0.48,
+    focusX: 0.18,
     hotspots: [
       {
         id: "nafi",
