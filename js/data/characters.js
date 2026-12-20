@@ -173,7 +173,7 @@ export const CHARACTERS = {
     color: "#FF6A2A",
     accent: "#FF9A62",
     playable: false,
-    roomId: "dressing",
+    roomId: "hallway",
     sd: {
       trouble: "./assets/sd/janedoe_trouble.webp",
       ready: "./assets/sd/janedoe_ready.webp",
@@ -183,7 +183,7 @@ export const CHARACTERS = {
       title: "개싸움 (Gasoline) [Chiptune Remix]",
       src: "./assets/bgm/개싸움 (Gasoline) [Chiptune Remix].mp3",
     },
-    archiveNote: "분장실 거울 앞에서 이를 드러내고 있다.",
+    archiveNote: "복도에서 이를 드러내고 서 있다.",
     signPaths: SIGN.janedoe,
   },
   lilsoda: {
@@ -193,7 +193,7 @@ export const CHARACTERS = {
     color: "#3D6BFF",
     accent: "#8FB0FF",
     playable: false,
-    roomId: "hallway",
+    roomId: "dressing",
     sd: {
       trouble: "./assets/sd/lilsoda_trouble.webp",
       ready: "./assets/sd/lilsoda_ready.webp",
@@ -203,7 +203,7 @@ export const CHARACTERS = {
       title: "여신공포증 (Fear Of Gaia) [Chiptune Remix]",
       src: "./assets/bgm/여신공포증 (Fear Of Gaia) [Chiptune Remix].mp3",
     },
-    archiveNote: "복도 바닥에 주저앉아 무릎을 끌어안고 있다.",
+    archiveNote: "분장실 바닥에 주저앉아 무릎을 끌어안고 있다.",
     signPaths: SIGN.lilsoda,
   },
   nafi: {
