@@ -51,14 +51,14 @@ export const ITEMS = {
   },
   item_jelly: {
     id: "item_jelly",
-    name: "젤리",
-    desc: "당 충전용 젤리.",
+    name: "신맛 젤리",
+    desc: "새콤달콤한 신맛 젤리.",
     src: "./assets/items/item_jelly.webp",
   },
   item_dopamine_set: {
     id: "item_dopamine_set",
-    name: "도파민 세트",
-    desc: "에너지 드링크와 젤리를 한 세트로 묶었다.",
+    name: "도파민 콤보",
+    desc: "에너지 드링크와 신맛 젤리를 한 세트로 묶었다.",
     src: "./assets/items/item_dopamine_set.webp",
   },
   item_honey_tea: {
@@ -87,8 +87,8 @@ export const ITEMS = {
   },
   item_usb: {
     id: "item_usb",
-    name: "USB",
-    desc: "라벨이 지워진 USB.",
+    name: "비트 USB",
+    desc: "형광 스티커가 붙은 USB. 오늘 무대 MR이 들어 있다.",
     src: "./assets/items/item_usb.webp",
   },
   item_inear: {
@@ -117,8 +117,8 @@ export const ITEMS = {
   },
   item_cassette: {
     id: "item_cassette",
-    name: "카세트",
-    desc: "A면에 손글씨가 남은 카세트.",
+    name: "낡은 데모 카세트",
+    desc: "장비 랙 틈새에서 나온, 먼지가 쌓인 데모 카세트.",
     src: "./assets/items/item_cassette.webp",
   },
   item_gold_ribbon: {
@@ -146,7 +146,7 @@ export const RECIPES = [
     id: "dopamine_set",
     inputs: ["item_energy", "item_jelly"],
     output: "item_dopamine_set",
-    line: "에너지 드링크와 젤리를 묶었다. 도파민 세트 완성!",
+    line: "에너지 드링크에 젤리까지 세트로 묶었다. [도파민 콤보] 완성. 뇌가 저절로 깨어날 것 같은 조합이다.",
   },
 ];
 
