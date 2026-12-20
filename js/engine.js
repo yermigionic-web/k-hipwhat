@@ -9,6 +9,7 @@ import { janedoeScript } from "./data/scripts/janedoe.js";
 import { lilsodaScript } from "./data/scripts/lilsoda.js";
 import { nafiScript } from "./data/scripts/nafi.js";
 import { errorScript } from "./data/scripts/error.js";
+import { buildEndingScript } from "./data/scripts/ending.js";
 import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
@@ -147,6 +148,8 @@ export class GameEngine {
     this.audio = $("bgm-player");
     this.openingIndex = 0;
     this.openingTimer = null;
+    this.endingActive = false;
+    this.endingBusy = false;
     this.openingLine = "";
     this.alphaCache = new Map();
   }
@@ -179,6 +182,8 @@ export class GameEngine {
     $("btn-phone-close").addEventListener("click", () => this.closePhone());
     $("btn-manual").addEventListener("click", () => this.openManual());
     $("btn-freepass-hud").addEventListener("click", () => this.enableFreepass());
+    $("btn-ending-pass").addEventListener("click", () => this.finishEnding("pass"));
+    $("btn-ending-stay").addEventListener("click", () => this.finishEnding("stay"));
     $("opening-screen").addEventListener("click", () => this.advanceOpening());
     $("btn-present").addEventListener("click", () => this.togglePresent());
     $("btn-advance").addEventListener("click", () => this.advanceDialogue());
@@ -374,7 +379,7 @@ export class GameEngine {
   startTimer() {
     clearInterval(this.timerId);
     this.timerId = setInterval(() => {
-      if (this.state.freepass) return;
+      if (this.state.freepass || this.endingActive || this.state.flags.endingDone) return;
       this.state.showtimeMs = Math.max(0, this.state.showtimeMs - 1000);
       this.renderHud();
     }, 1000);
@@ -471,6 +476,14 @@ export class GameEngine {
     this.debug?.attach(room);
     this.renderHud();
     requestAnimationFrame(() => this.centerScene());
+    if (
+      room.id === "stage" &&
+      this.resolvedCount() === CHARACTER_ORDER.length &&
+      !this.state.flags.endingDone &&
+      !this.endingActive
+    ) {
+      this.startEnding();
+    }
   }
 
   centerScene() {
@@ -775,6 +788,14 @@ export class GameEngine {
 
   showNode() {
     const node = this.currentNode();
+    if (this.dialogue.ending) {
+      $("btn-present").classList.add("hidden");
+      this.dialogue.lineIndex = 0;
+      $("choice-list").innerHTML = "";
+      $("dialogue").classList.remove("has-choices");
+      this.showLine();
+      return;
+    }
     const character = CHARACTERS[this.dialogue.characterId];
     $("name-tag").textContent = character.name;
     $("name-tag").style.borderBottomColor = character.accent;
@@ -795,12 +816,15 @@ export class GameEngine {
 
   setStanding(pose) {
     const character = CHARACTERS[this.dialogue.characterId];
-    const src = standingSrc(character, pose);
     const img = $("standing-art");
-    img.src = src;
+    if (!character) return;
     img.alt = character.name;
+    const src = this.dialogue?.ending
+      ? character.standing[pose] || character.standing.resolved || character.sd.ready || character.sd.trouble
+      : standingSrc(character, pose);
+    img.src = src;
     img.onerror = () => {
-      img.src = character.sd.trouble;
+      img.src = this.dialogue?.ending ? character.sd.ready || character.sd.trouble : character.sd.trouble;
     };
   }
 
@@ -811,8 +835,19 @@ export class GameEngine {
   showLine() {
     const node = this.currentNode();
     const line = node.lines[this.dialogue.lineIndex];
+    if (line.characterId) {
+      this.dialogue.characterId = line.characterId;
+      const character = CHARACTERS[line.characterId];
+      $("name-tag").textContent = character.name;
+      $("name-tag").style.borderBottomColor = character.accent;
+      $("standing-layer").classList.remove("hidden");
+    }
+    if (line.hideStanding) $("standing-layer").classList.add("hidden");
     if (line.standing) this.setStanding(line.standing);
-    if (line.speaker) $("name-tag").textContent = line.speaker;
+    if (line.speaker) {
+      $("name-tag").textContent = line.speaker;
+      $("name-tag").style.borderBottomColor = "var(--punk-pink)";
+    }
     this.fullLine = this.fillText(line.text);
     this.typeLine(this.fullLine);
   }
@@ -834,7 +869,7 @@ export class GameEngine {
   }
 
   advanceDialogue() {
-    if (!this.dialogue) return;
+    if (!this.dialogue || this.endingBusy) return;
     if (!this.lineDone()) {
       clearInterval(this.typeTimer);
       $("dialogue-text").textContent = this.fullLine;
@@ -855,6 +890,19 @@ export class GameEngine {
     }
     if (last.effect) this.runEffect(last.effect);
     if (last.effect === "playSloozSign" || last.effect === "playSign") {
+      this.save();
+      return;
+    }
+    if (last.effect === "endingStageFlash") {
+      this.playStageFlash(() => {
+        this.dialogue.nodeId = last.next;
+        this.showNode();
+        this.save();
+      });
+      return;
+    }
+    if (last.effect === "endingClimax") {
+      this.playEndingClimax();
       this.save();
       return;
     }
@@ -1094,6 +1142,10 @@ export class GameEngine {
   }
 
   openMap() {
+    if (this.endingActive) {
+      this.toast("무대 큐가 떨어지기 전까지는 백사이드에 남아 있어.");
+      return;
+    }
     const grid = $("map-grid");
     grid.innerHTML = "";
     MAP_ROOMS.forEach((room) => {
@@ -1128,6 +1180,14 @@ export class GameEngine {
   }
 
   openPhone(tab = this.phoneTab) {
+    if (this.endingActive && !$("ending-card").classList.contains("hidden")) {
+      this.toast("엔딩 카드에서 패스를 확인하거나 백스테이지로 돌아가 줘.");
+      return;
+    }
+    if (this.endingActive) {
+      this.toast("무대 큐가 떨어지기 전까지는 백사이드에 남아 있어.");
+      return;
+    }
     this.phoneTab = tab;
     document.querySelectorAll(".phone-tab").forEach((btn) => {
       btn.classList.toggle("is-on", btn.dataset.tab === tab);
@@ -1456,6 +1516,92 @@ export class GameEngine {
     link.href = canvas.toDataURL("image/png");
     link.click();
     this.toast("VIP 패스를 저장했어.");
+  }
+
+  startEnding() {
+    if (this.endingActive || this.state.flags.endingDone) return;
+    if (this.resolvedCount() < CHARACTER_ORDER.length) return;
+    this.endingActive = true;
+    this.endingBusy = true;
+    this.state.showtimeMs = 2000;
+    this.renderHud();
+    this.closeModals();
+    this.closePhone();
+    const veil = $("ending-veil");
+    veil.classList.remove("hidden", "is-fade", "is-flash");
+    veil.classList.add("is-black");
+    window.setTimeout(() => {
+      veil.classList.add("is-fade");
+      window.setTimeout(() => {
+        veil.classList.add("hidden");
+        veil.classList.remove("is-black", "is-fade");
+        this.endingBusy = false;
+        this.beginEndingDialogue();
+      }, 720);
+    }, 480);
+  }
+
+  beginEndingDialogue() {
+    const script = buildEndingScript(this.state);
+    this.dialogue = {
+      characterId: "ending",
+      script,
+      nodeId: script.start(this.state),
+      lineIndex: 0,
+      presenting: false,
+      ending: true,
+    };
+    $("game-screen").classList.add("is-talking");
+    $("dialogue").classList.remove("hidden");
+    $("standing-layer").classList.add("hidden");
+    $("btn-present").classList.add("hidden");
+    this.showNode();
+  }
+
+  playStageFlash(done) {
+    this.endingBusy = true;
+    const flash = $("ending-stage-flash");
+    flash.classList.remove("hidden");
+    window.setTimeout(() => {
+      flash.classList.add("hidden");
+      this.endingBusy = false;
+      done();
+    }, 680);
+  }
+
+  playEndingClimax() {
+    this.endingBusy = true;
+    $("dialogue").classList.add("hidden");
+    $("standing-layer").classList.add("hidden");
+    $("game-screen").classList.remove("is-talking");
+    const veil = $("ending-veil");
+    veil.classList.remove("hidden", "is-black", "is-fade");
+    veil.classList.add("is-flash");
+    this.state.showtimeMs = 0;
+    this.renderHud();
+    window.setTimeout(() => {
+      veil.classList.add("hidden");
+      veil.classList.remove("is-flash");
+      $("ending-headline").textContent = "100K CELEBRATION — 스테이지는 지금부터!";
+      $("ending-sub").textContent = `K-TRACE의 유일하게 성실한 매니저 ${this.state.nickname}, 7명 전원 무대 투입 완료.`;
+      $("ending-card").classList.remove("hidden");
+      this.endingBusy = false;
+    }, 900);
+  }
+
+  finishEnding(action) {
+    $("ending-card").classList.add("hidden");
+    this.endingActive = false;
+    this.endingBusy = false;
+    this.state.flags.endingDone = true;
+    this.state.showtimeMs = 0;
+    this.dialogue = null;
+    this.save();
+    this.renderHud();
+    if (action === "pass") {
+      this.openPhone("pass");
+      this.downloadPass();
+    }
   }
 
   startPendingRadio() {

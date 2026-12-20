@@ -268,6 +268,20 @@
         </div>
       </div>
 
+      <div id="ending-veil" class="ending-veil hidden" aria-hidden="true"></div>
+      <div id="ending-stage-flash" class="ending-stage-flash hidden" aria-hidden="true">
+        <img src="./assets/backgrounds/bg_stage.webp" alt="" />
+      </div>
+      <div id="ending-card" class="ending-card hidden" role="dialog" aria-label="엔딩">
+        <p class="ending-kicker">SHOWTIME 00:00</p>
+        <h2 id="ending-headline">100K CELEBRATION — 스테이지는 지금부터!</h2>
+        <p id="ending-sub"></p>
+        <div class="ending-actions">
+          <button id="btn-ending-pass" class="btn btn-pink" type="button">VIP 패스 확인 &amp; 저장</button>
+          <button id="btn-ending-stay" class="btn btn-ghost" type="button">백스테이지 계속 둘러보기</button>
+        </div>
+      </div>
+
       <div id="toast" class="toast hidden" role="status"></div>
       <canvas id="pass-canvas" class="hidden" width="900" height="1400"></canvas>
       <audio id="bgm-player" preload="none"></audio>
