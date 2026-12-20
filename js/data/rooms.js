@@ -216,14 +216,14 @@ export const ROOMS = {
     focusX: 0.55,
     hotspots: [
       {
-        id: "lilsoda",
+        id: "janedoe",
         type: "character",
-        characterId: "lilsoda",
-        label: "LIL SODA",
+        characterId: "janedoe",
+        label: "JANE DOE",
         x: 58,
         y: 42,
         w: 18,
-        h: 42,
+        h: 46,
       },
       {
         id: "corkboard",
@@ -260,14 +260,14 @@ export const ROOMS = {
     focusX: 0.4,
     hotspots: [
       {
-        id: "janedoe",
+        id: "lilsoda",
         type: "character",
-        characterId: "janedoe",
-        label: "JANE DOE",
+        characterId: "lilsoda",
+        label: "LIL SODA",
         x: 18,
         y: 38,
         w: 18,
-        h: 46,
+        h: 42,
       },
       {
         id: "pick_gold_ribbon",
