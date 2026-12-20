@@ -27,8 +27,8 @@ export const ITEMS = {
   },
   item_water: {
     id: "item_water",
-    name: "생수",
-    desc: "미지근한 생수. 얼음을 넣으면 마실 만해진다.",
+    name: "미지근한 생수",
+    desc: "카운터 구석에 있던 미지근한 생수. 얼음을 넣으면 마실 만해진다.",
     src: "./assets/items/item_water.webp",
   },
   item_ice: {
@@ -39,8 +39,8 @@ export const ITEMS = {
   },
   item_ice_water: {
     id: "item_ice_water",
-    name: "얼음물",
-    desc: "이가 시린 얼음물.",
+    name: "차가운 얼음물",
+    desc: "미지근한 생수에 얼음을 넣은 차가운 얼음물.",
     src: "./assets/items/item_ice_water.webp",
   },
   item_energy: {
@@ -123,8 +123,8 @@ export const ITEMS = {
   },
   item_gold_ribbon: {
     id: "item_gold_ribbon",
-    name: "골드 리본",
-    desc: "무대 의상에 달 금빛 리본.",
+    name: "화환 리본",
+    desc: "복도 화환에서 떨어진 금빛 리본.",
     src: "./assets/items/item_gold_ribbon.webp",
   },
 };
@@ -140,7 +140,7 @@ export const RECIPES = [
     id: "ice_water",
     inputs: ["item_water", "item_ice"],
     output: "item_ice_water",
-    line: "생수에 얼음을 넣었다. 얼음물 완성!",
+    line: "미지근한 생수에 얼음을 쏟아부었다. [차가운 얼음물] 완성. 홧병 직전인 머리 식히기에 딱이다.",
   },
   {
     id: "dopamine_set",

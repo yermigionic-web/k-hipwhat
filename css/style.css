@@ -2012,6 +2012,32 @@ img {
     #0e0e11;
 }
 
+.archive-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.archive-tab {
+  min-height: 36px;
+  border: 1px solid #34343f;
+  border-radius: 8px;
+  background: #18181f;
+  color: #a0a0aa;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.archive-tab.is-on {
+  background: #ff4f9a;
+  border-color: #ff4f9a;
+  color: #0e0e11;
+}
+
 .archive-sets {
   display: flex;
   flex-wrap: wrap;
