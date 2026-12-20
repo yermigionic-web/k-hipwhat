@@ -1,4 +1,13 @@
-import { CHARACTERS, CHARACTER_ORDER, ARCHIVE_SETS, standingSrc } from "./data/characters.js";
+import { CHARACTERS, CHARACTER_ORDER, standingSrc } from "./data/characters.js";
+import {
+  ARCHIVE_FILTERS,
+  downloadName,
+  itemCaption,
+  itemUnlocked,
+  seriesById,
+  seriesForFilter,
+  unlockHint,
+} from "./data/archive.js";
 import { signatureFor, signaturePathMarkup } from "./data/signatures.js";
 import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
@@ -141,7 +150,9 @@ export class GameEngine {
     this.state = defaultState();
     this.dialogue = null;
     this.phoneTab = "pass";
-    this.archiveSet = "crew";
+    this.archiveFilter = "ALL";
+    this.lightbox = null;
+    this.archiveTouchX = null;
     this.timerId = null;
     this.typeTimer = null;
     this.fullLine = "";
@@ -213,7 +224,6 @@ export class GameEngine {
         this.closeModals();
         if (inspectOpen && btn.dataset.close === "inspect") {
           this.startPendingRadio();
-          this.startPendingBabyArchive();
         }
       });
     });
@@ -222,6 +232,32 @@ export class GameEngine {
     });
     window.addEventListener("keydown", (event) => this.onKey(event));
     window.addEventListener("resize", () => this.centerScene());
+    $("archive-lightbox").addEventListener("click", (event) => {
+      if (event.target === $("archive-lightbox") || event.target.closest("[data-lb-close]")) {
+        this.closeArchiveLightbox();
+      }
+    });
+    $("archive-lb-prev").addEventListener("click", () => this.stepArchiveLightbox(-1));
+    $("archive-lb-next").addEventListener("click", () => this.stepArchiveLightbox(1));
+    $("archive-lb-download").addEventListener("click", () => this.downloadArchiveItem());
+    $("archive-lightbox").addEventListener(
+      "touchstart",
+      (event) => {
+        this.archiveTouchX = event.changedTouches[0]?.clientX ?? null;
+      },
+      { passive: true }
+    );
+    $("archive-lightbox").addEventListener(
+      "touchend",
+      (event) => {
+        if (this.archiveTouchX == null) return;
+        const dx = (event.changedTouches[0]?.clientX ?? this.archiveTouchX) - this.archiveTouchX;
+        this.archiveTouchX = null;
+        if (Math.abs(dx) < 40) return;
+        this.stepArchiveLightbox(dx < 0 ? 1 : -1);
+      },
+      { passive: true }
+    );
   }
 
   onKey(event) {
@@ -233,13 +269,25 @@ export class GameEngine {
       return;
     }
     if ($("game-screen").classList.contains("hidden")) return;
+    if (this.lightbox) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        this.closeArchiveLightbox();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        this.stepArchiveLightbox(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        this.stepArchiveLightbox(1);
+      }
+      return;
+    }
     if (event.key === "Escape") {
       const inspectOpen = !$("inspect-modal").classList.contains("hidden");
       this.closeModals();
       this.closePhone();
       if (inspectOpen) {
         this.startPendingRadio();
-        this.startPendingBabyArchive();
       }
       return;
     }
@@ -599,9 +647,20 @@ export class GameEngine {
       this.openPhone("music");
       return;
     }
+    if (spot.openArchive) {
+      this.openArchiveFromObject(spot);
+      return;
+    }
     if (spot.type === "inspect" || spot.type === "egg") {
       this.openInspect(spot);
     }
+  }
+
+  openArchiveFromObject(spot) {
+    if (spot.text) this.pushLog(spot.text);
+    this.save();
+    this.archiveFilter = spot.openArchive;
+    this.openPhone("archive");
   }
 
   openInspect(spot) {
@@ -645,13 +704,6 @@ export class GameEngine {
       }
       this.save();
       this.renderInventory();
-    }
-    if (spot.openArchive === "baby") {
-      this.state.flags.babyArchive = true;
-      this.archiveSet = "baby";
-      this.pendingBabyArchive = true;
-      this.pushLog(spot.text);
-      this.save();
     }
     $("inspect-text").textContent = text;
     $("inspect-modal").classList.remove("hidden");
@@ -1208,6 +1260,7 @@ export class GameEngine {
   }
 
   closePhone() {
+    this.closeArchiveLightbox();
     $("phone-overlay").classList.add("hidden");
     document.body.classList.remove("phone-open");
   }
@@ -1222,12 +1275,7 @@ export class GameEngine {
     body.querySelectorAll("[data-play]").forEach((btn) => {
       btn.addEventListener("click", () => this.playTrack(btn.dataset.play));
     });
-    body.querySelectorAll("[data-archive]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        this.archiveSet = btn.dataset.archive;
-        this.renderPhone();
-      });
-    });
+    if (this.phoneTab === "archive") this.bindArchive();
   }
 
   passSerial() {
@@ -1294,42 +1342,167 @@ export class GameEngine {
     }).join("")}</div>`;
   }
 
+  isArchiveResolved(id) {
+    return Boolean(this.state.freepass || this.state.resolved[id] || this.state.archive[id]);
+  }
+
   archiveHtml() {
-    const open = CHARACTER_ORDER.filter((id) => this.state.archive[id]).length;
-    const babyOpen = Boolean(this.state.flags.babyArchive);
-    const tabs = `<div class="archive-tabs">
-        <button class="archive-tab ${this.archiveSet === "baby" ? "" : "is-on"}" data-archive="crew" type="button">CREW</button>
-        <button class="archive-tab ${this.archiveSet === "baby" ? "is-on" : ""}" data-archive="baby" type="button">BABY</button>
-      </div>`;
-    if (this.archiveSet === "baby") {
-      const body = babyOpen
-        ? `<article class="archive-card">
-            <strong>BABY</strong>
-            <p>래퍼들의 앳된 과거 스냅 사진들이 압정으로 꽂혀 있다.</p>
-          </article>`
-        : `<article class="archive-card is-lock">
-            <strong>BABY</strong>
-            <p>복도 코르크보드를 조사하면 열린다.</p>
-            <div class="archive-thumb">LOCK</div>
-          </article>`;
-      return `<p class="phone-section-title">ARCHIVE <b>${babyOpen ? "BABY" : "LOCK"}</b></p>${tabs}${body}`;
-    }
-    return `<p class="phone-section-title">ARCHIVE <b>${open}/${CHARACTER_ORDER.length}</b></p>
-      ${tabs}
-      <div class="archive-grid">${CHARACTER_ORDER.map((id) => {
-      const character = CHARACTERS[id];
-      const open = this.state.archive[id];
-      const portrait = character.standing.resolved || character.sd.ready;
-      const thumbs = open
-        ? `<div class="archive-thumb archive-portrait"><img src="${portrait}" alt="${escapeHtml(character.name)}" /></div>
-           <div class="archive-sets">${ARCHIVE_SETS.map((set) => `<span>${set.label}</span>`).join("")}</div>`
-        : `<div class="archive-thumb">LOCK</div>`;
-      return `<article class="archive-card ${open ? "" : "is-lock"}">
-        <strong>${escapeHtml(character.name)} / ${escapeHtml(character.nameKo)}</strong>
-        <p>${open ? escapeHtml(character.archiveNote) : "수습 후 해금"}</p>
-        <div class="archive-grid">${thumbs}</div>
+    const seriesList = seriesForFilter(this.archiveFilter);
+    const items = seriesList.flatMap((series) => series.items);
+    const open = items.filter((item) => itemUnlocked(item, (id) => this.isArchiveResolved(id))).length;
+    const chips = ARCHIVE_FILTERS.map(
+      (filter) =>
+        `<button class="archive-chip ${this.archiveFilter === filter ? "is-on" : ""}" data-archive-filter="${filter}" type="button">${filter}</button>`
+    ).join("");
+    const sections = seriesList.map((series) => this.archiveSeriesHtml(series)).join("");
+    return `<p class="phone-section-title">ARCHIVE <b>${open}/${items.length}</b></p>
+      <div class="archive-filters" role="tablist" aria-label="아카이브 필터">${chips}</div>
+      ${sections}`;
+  }
+
+  archiveSeriesHtml(series) {
+    const tiles = series.items.map((item) => this.archiveTileHtml(series, item)).join("");
+    return `<section class="archive-series">
+      <p class="archive-series-head"><span>${escapeHtml(series.badge)}</span>${escapeHtml(series.title)}</p>
+      <div class="archive-grid is-${escapeHtml(series.aspect)}">${tiles}</div>
+    </section>`;
+  }
+
+  archiveTileHtml(series, item) {
+    const unlocked = itemUnlocked(item, (id) => this.isArchiveResolved(id));
+    const subtitle = item.subtitle
+      ? `<span class="archive-sub">${escapeHtml(item.label)} · ${escapeHtml(item.subtitle)}</span>`
+      : "";
+    if (!unlocked) {
+      return `<article class="archive-tile is-lock is-${escapeHtml(series.aspect)}">
+        <div class="archive-lock">
+          <strong>LOCKED</strong>
+          <span>${escapeHtml(unlockHint(item))}</span>
+        </div>
       </article>`;
-    }).join("")}</div>`;
+    }
+    const fallbackSub = item.subtitle
+      ? `<span class="archive-fallback-badge">${escapeHtml(item.subtitle)}</span>`
+      : "";
+    return `<button class="archive-tile is-open is-${escapeHtml(series.aspect)}" type="button" data-series="${escapeHtml(series.id)}" data-item="${escapeHtml(item.id)}">
+      <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label)}" />
+      <span class="archive-fallback">
+        <span class="archive-fallback-kicker">COMING SOON — IMAGE UPDATING</span>
+        <strong>${escapeHtml(item.label)}</strong>
+        ${fallbackSub}
+      </span>
+      ${subtitle}
+    </button>`;
+  }
+
+  bindArchive() {
+    const body = $("phone-body");
+    body.querySelectorAll("[data-archive-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.archiveFilter = btn.dataset.archiveFilter;
+        this.renderPhone();
+      });
+    });
+    body.querySelector(".archive-chip.is-on")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    body.querySelectorAll(".archive-tile.is-open").forEach((tile) => {
+      const img = tile.querySelector("img");
+      const markReady = () => {
+        tile.classList.add("is-ready");
+        tile.classList.remove("is-missing");
+      };
+      const markMissing = () => {
+        tile.classList.add("is-missing");
+        tile.classList.remove("is-ready");
+        img?.remove();
+      };
+      if (!img) {
+        markMissing();
+        return;
+      }
+      img.addEventListener("load", markReady);
+      img.addEventListener("error", markMissing);
+      if (img.complete) {
+        if (img.naturalWidth > 0) markReady();
+        else markMissing();
+      }
+      tile.addEventListener("click", () => {
+        if (!tile.classList.contains("is-ready")) return;
+        this.openArchiveLightbox(tile.dataset.series, tile.dataset.item);
+      });
+    });
+  }
+
+  readyArchiveItems(series) {
+    return series.items.filter((item) => {
+      if (!itemUnlocked(item, (id) => this.isArchiveResolved(id))) return false;
+      const tile = $("phone-body").querySelector(
+        `.archive-tile[data-series="${series.id}"][data-item="${item.id}"]`
+      );
+      return Boolean(tile?.classList.contains("is-ready"));
+    });
+  }
+
+  openArchiveLightbox(seriesId, itemId) {
+    const series = seriesById(seriesId);
+    if (!series) return;
+    const ready = this.readyArchiveItems(series);
+    const index = ready.findIndex((item) => item.id === itemId);
+    if (index < 0) return;
+    this.lightbox = { seriesId, ids: ready.map((item) => item.id), index };
+    this.renderArchiveLightbox();
+    $("archive-lightbox").classList.remove("hidden");
+  }
+
+  renderArchiveLightbox() {
+    if (!this.lightbox) return;
+    const series = seriesById(this.lightbox.seriesId);
+    const item = series?.items.find((entry) => entry.id === this.lightbox.ids[this.lightbox.index]);
+    if (!series || !item) {
+      this.closeArchiveLightbox();
+      return;
+    }
+    const img = $("archive-lb-img");
+    img.src = item.src;
+    img.alt = item.label;
+    $("archive-lb-caption").textContent = itemCaption(series, item);
+    $("archive-lb-download").dataset.filename = downloadName(series, item);
+    const many = this.lightbox.ids.length > 1;
+    $("archive-lb-prev").classList.toggle("hidden", !many);
+    $("archive-lb-next").classList.toggle("hidden", !many);
+  }
+
+  stepArchiveLightbox(delta) {
+    if (!this.lightbox || this.lightbox.ids.length < 2) return;
+    const count = this.lightbox.ids.length;
+    this.lightbox.index = (this.lightbox.index + delta + count) % count;
+    this.renderArchiveLightbox();
+  }
+
+  closeArchiveLightbox() {
+    this.lightbox = null;
+    $("archive-lightbox")?.classList.add("hidden");
+    const img = $("archive-lb-img");
+    if (img) img.removeAttribute("src");
+  }
+
+  async downloadArchiveItem() {
+    if (!this.lightbox) return;
+    const series = seriesById(this.lightbox.seriesId);
+    const item = series?.items.find((entry) => entry.id === this.lightbox.ids[this.lightbox.index]);
+    if (!series || !item) return;
+    try {
+      const response = await fetch(item.src);
+      if (!response.ok) throw new Error("missing");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = downloadName(series, item);
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      this.toast("이미지를 저장할 수 없어.");
+    }
   }
 
   logHtml() {
@@ -1626,13 +1799,6 @@ export class GameEngine {
     if (!this.pendingRadio || this.dialogue) return;
     this.pendingRadio = false;
     this.startDialogue("jaeone", "radio");
-  }
-
-  startPendingBabyArchive() {
-    if (!this.pendingBabyArchive || this.dialogue) return;
-    this.pendingBabyArchive = false;
-    this.archiveSet = "baby";
-    this.openPhone("archive");
   }
 
   closeModals() {

@@ -178,13 +178,6 @@ export const CHARACTER_ORDER = [
   "error",
 ];
 
-export const ARCHIVE_SETS = [
-  { id: "album", label: "ALBUM" },
-  { id: "nun", label: "NUN" },
-  { id: "shrine", label: "SHRINE" },
-  { id: "baby", label: "BABY" },
-];
-
 export function getCharacter(id) {
   return CHARACTERS[id] || null;
 }

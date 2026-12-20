@@ -72,6 +72,7 @@ export const ROOMS = {
         y: 69.5,
         width: 9.7,
         h: 17,
+        openArchive: "100K",
         text: "유리 테이블 위에 검은 포토북이 놓여 있다. 표지에 100K라고 적혀 있다.",
       },
     ],
@@ -234,7 +235,7 @@ export const ROOMS = {
         y: 25,
         width: 13.2,
         h: 26.4,
-        openArchive: "baby",
+        openArchive: "BABY",
         text: "래퍼들의 앳된 과거 스냅 사진들이 압정으로 꽂혀 있다.",
       },
       {
