@@ -1,4 +1,5 @@
 import { CHARACTERS, CHARACTER_ORDER, ARCHIVE_SETS, standingSrc } from "./data/characters.js";
+import { signatureFor, signaturePathMarkup } from "./data/signatures.js";
 import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
 import { applyHotspotLayout } from "./hotspot-layout.js";
@@ -840,10 +841,11 @@ export class GameEngine {
       const character = CHARACTERS[line.characterId];
       $("name-tag").textContent = character.name;
       $("name-tag").style.borderBottomColor = character.accent;
-      $("standing-layer").classList.remove("hidden");
+      if (!this.dialogue.ending) $("standing-layer").classList.remove("hidden");
     }
-    if (line.hideStanding) $("standing-layer").classList.add("hidden");
-    if (line.standing) this.setStanding(line.standing);
+    if (line.hideStanding || this.dialogue.ending) $("standing-layer").classList.add("hidden");
+    if (this.dialogue.ending) this.showEndingArt(line.characterId || null);
+    else if (line.standing) this.setStanding(line.standing);
     if (line.speaker) {
       $("name-tag").textContent = line.speaker;
       $("name-tag").style.borderBottomColor = "var(--punk-pink)";
@@ -1108,21 +1110,29 @@ export class GameEngine {
   }
 
   playSign(character) {
+    const signature = signatureFor(character.id);
     $("sign-title").textContent = character.name;
     const svg = $("sign-svg");
-    svg.innerHTML = character.signPaths
-      .map((d) => `<path d="${d}"></path>`)
-      .join("");
+    svg.setAttribute("viewBox", signature.viewBox);
+    svg.setAttribute("fill", "none");
+    svg.innerHTML = signaturePathMarkup(character.id);
     $("sign-modal").classList.remove("hidden");
-    svg.querySelectorAll("path").forEach((path, index) => {
+    const paths = [...svg.querySelectorAll("path")];
+    paths.forEach((path) => {
       const length = path.getTotalLength();
+      path.style.transition = "none";
       path.style.strokeDasharray = `${length}`;
       path.style.strokeDashoffset = `${length}`;
-      path.style.transition = `stroke-dashoffset 0.7s ${index * 0.12}s ease`;
-      requestAnimationFrame(() => {
+    });
+    svg.getBoundingClientRect();
+    paths.forEach((path, index) => {
+      path.style.transition = `stroke-dashoffset 0.7s ${index * 0.15}s ease`;
+    });
+    window.setTimeout(() => {
+      paths.forEach((path) => {
         path.style.strokeDashoffset = "0";
       });
-    });
+    }, 40);
   }
 
   endDialogue() {
@@ -1233,8 +1243,8 @@ export class GameEngine {
       const character = CHARACTERS[id];
       const name = `<span class="lam-slot-name">${escapeHtml(character.name)}</span>`;
       if (!this.state.signs[id]) return `<div class="lam-slot is-lock">${name}</div>`;
-      const paths = character.signPaths.map((d) => `<path d="${d}"></path>`).join("");
-      return `<div class="lam-slot">${name}<svg viewBox="0 0 230 80" preserveAspectRatio="xMidYMid meet">${paths}</svg></div>`;
+      const signature = signatureFor(id);
+      return `<div class="lam-slot">${name}<svg viewBox="${signature.viewBox}" fill="none" preserveAspectRatio="xMidYMid meet">${signaturePathMarkup(id)}</svg></div>`;
     }).join("");
     const signed = this.signedCount();
     const holo = `<div class="lam-slot lam-holo"><strong>100K</strong><span>${
@@ -1488,17 +1498,16 @@ export class GameEngine {
         ctx.restore();
         return;
       }
-      const scale = Math.min((cellW - 40) / 230, (cellH - 50) / 80);
+      const signature = signatureFor(id);
+      const scale = Math.min((cellW - 40) / 260, (cellH - 50) / 90);
       ctx.save();
-      ctx.translate(x + (cellW - 230 * scale) / 2, y + 44);
+      ctx.translate(x + (cellW - 260 * scale) / 2, y + 40);
       ctx.scale(scale, scale);
       ctx.strokeStyle = "#FF4F9A";
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = signature.strokeWidth;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.shadowColor = "rgba(255,79,154,0.6)";
-      ctx.shadowBlur = 6;
-      character.signPaths.forEach((d) => ctx.stroke(new Path2D(d)));
+      signature.paths.forEach((d) => ctx.stroke(new Path2D(d)));
       ctx.restore();
     });
 
@@ -1589,6 +1598,14 @@ export class GameEngine {
     }, 900);
   }
 
+  showEndingArt(characterId) {
+    const room = getRoom(this.state.roomId);
+    const src = characterId ? `./assets/stage/${characterId}_final.webp` : room.bg;
+    $("scene-bg").src = src;
+    $("scene-bg").alt = characterId ? CHARACTERS[characterId].name : room.name;
+    $("scene-backdrop").style.backgroundImage = `url("${src}")`;
+  }
+
   finishEnding(action) {
     $("ending-card").classList.add("hidden");
     this.endingActive = false;
@@ -1596,6 +1613,7 @@ export class GameEngine {
     this.state.flags.endingDone = true;
     this.state.showtimeMs = 0;
     this.dialogue = null;
+    this.showEndingArt(null);
     this.save();
     this.renderHud();
     if (action === "pass") {
