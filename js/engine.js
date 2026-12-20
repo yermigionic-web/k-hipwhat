@@ -145,6 +145,7 @@ export class GameEngine {
     this.openingIndex = 0;
     this.openingTimer = null;
     this.openingLine = "";
+    this.alphaCache = new Map();
   }
 
   boot() {
@@ -447,8 +448,19 @@ export class GameEngine {
         btn.classList.add("is-zone");
       }
       applyHotspotLayout(btn, spot);
-      btn.addEventListener("click", () => {
+      if (spot.alphaHit) {
+        btn.classList.add("is-alpha");
+        btn.addEventListener("pointermove", (event) => {
+          btn.classList.toggle("is-hot", this.hitsOpaquePixel(btn, event));
+        });
+        btn.addEventListener("pointerleave", () => btn.classList.remove("is-hot"));
+      }
+      btn.addEventListener("click", (event) => {
         if (this.debug?.consumeClick()) return;
+        if (spot.alphaHit && event.detail !== 0 && !this.hitsOpaquePixel(btn, event)) {
+          this.forwardHotspotClick(btn, event);
+          return;
+        }
         this.onHotspot(spot);
       });
       layer.appendChild(btn);
@@ -469,6 +481,58 @@ export class GameEngine {
     } else {
       viewport.scrollLeft = 0;
     }
+  }
+
+  hitsOpaquePixel(btn, event) {
+    const img = btn.querySelector("img");
+    if (!img?.naturalWidth || !img.naturalHeight) return true;
+    const rect = img.getBoundingClientRect();
+    const scale = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const drawW = img.naturalWidth * scale;
+    const drawH = img.naturalHeight * scale;
+    const left = rect.left + (rect.width - drawW) / 2;
+    const top = rect.bottom - drawH;
+    if (event.clientX < left || event.clientX > left + drawW || event.clientY < top || event.clientY > top + drawH) {
+      return false;
+    }
+    const px = Math.min(img.naturalWidth - 1, Math.max(0, Math.floor((event.clientX - left) / scale)));
+    const py = Math.min(img.naturalHeight - 1, Math.max(0, Math.floor((event.clientY - top) / scale)));
+    return this.sampleAlpha(img, px, py) > 24;
+  }
+
+  sampleAlpha(img, x, y) {
+    let entry = this.alphaCache.get(img.currentSrc || img.src);
+    if (!entry || entry.w !== img.naturalWidth || entry.h !== img.naturalHeight) {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      entry = {
+        w: canvas.width,
+        h: canvas.height,
+        data: ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+      };
+      this.alphaCache.set(img.currentSrc || img.src, entry);
+    }
+    return entry.data[(y * entry.w + x) * 4 + 3];
+  }
+
+  forwardHotspotClick(btn, event) {
+    btn.style.pointerEvents = "none";
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    btn.style.pointerEvents = "";
+    const next = under?.closest?.(".hotspot");
+    if (!next || next === btn) return;
+    next.dispatchEvent(
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        detail: event.detail,
+      })
+    );
   }
 
   onHotspot(spot) {
