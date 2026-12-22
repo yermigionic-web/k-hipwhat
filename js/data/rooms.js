@@ -1,10 +1,3 @@
-/**
- * Room graph and hotspot layout.
- * Backgrounds live in ./assets/backgrounds/ (uploaded folder name).
- * Hotspot x/y/width/h are percentages of the 1344x768 stage.
- * Optional layout fields: width (falls back to w), flip, clipBottom, rotate, pad.
- */
-
 export const STAGE = { width: 1344, height: 768 };
 
 export const ROOMS = {

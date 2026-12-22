@@ -1,7 +1,3 @@
-/**
- * Seven-character roster. Signature strokes live in signatures.js.
- */
-
 export const CHARACTERS = {
   slooz: {
     id: "slooz",

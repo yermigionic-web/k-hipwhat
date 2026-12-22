@@ -1,5 +1,3 @@
-/** Item metadata and crafting recipes. Paths follow uploaded files. */
-
 export const ITEMS = {
   item_cereal_dry: {
     id: "item_cereal_dry",

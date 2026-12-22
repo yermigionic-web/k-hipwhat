@@ -1,5 +1,3 @@
-/** Young ERROR booth dialogue, dopamine-then-USB resolve, and prequel present reactions. */
-
 function errorStep(state) {
   return state.flags.errorStep || 0;
 }

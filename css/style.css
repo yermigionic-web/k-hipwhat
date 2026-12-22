@@ -74,7 +74,6 @@ img {
   height: 100dvh;
 }
 
-/* ───────── Buttons ───────── */
 .btn {
   min-height: 44px;
   min-width: 44px;
@@ -164,7 +163,6 @@ img {
   flex: none;
 }
 
-/* ───────── Title ───────── */
 .title-screen {
   position: relative;
   overflow: hidden;
@@ -302,7 +300,6 @@ img {
   text-align: center;
 }
 
-/* ───────── Game shell ───────── */
 .game-screen {
   display: flex;
   flex-direction: column;
@@ -313,7 +310,6 @@ img {
   display: none !important;
 }
 
-/* HUD */
 .hud {
   flex: none;
   height: calc(var(--hud-h) + var(--safe-top));
@@ -485,7 +481,6 @@ img {
   color: var(--punk-pink);
 }
 
-/* Scene */
 .scene-area {
   position: relative;
   flex: 1;
@@ -606,7 +601,6 @@ img {
   animation: blink 1.4s steps(2, start) infinite;
 }
 
-/* Hotspots */
 .hotspot {
   position: absolute;
   border: 0;
@@ -694,8 +688,6 @@ img {
     radial-gradient(ellipse at 60% 40%, transparent 35%, rgba(5, 5, 7, 0.75) 100%),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px);
 }
-
-
 
 .hotspot:focus-visible {
   outline: none;
@@ -842,7 +834,6 @@ img {
   }
 }
 
-/* Standing + dialogue */
 .standing-layer {
   position: absolute;
   right: 3%;
@@ -1073,7 +1064,6 @@ img {
   font-size: 12px;
 }
 
-/* Dock */
 .control-deck {
   flex: none;
   position: relative;
@@ -1282,7 +1272,6 @@ img {
   margin-top: 8px;
 }
 
-/* ───────── Modals ───────── */
 .modal,
 .phone-overlay {
   position: fixed;
@@ -1600,7 +1589,6 @@ img {
   color: var(--punk-pink);
 }
 
-/* ───────── Phone ───────── */
 .phone-overlay {
   background: rgba(0, 0, 0, 0.8);
 }
@@ -1737,7 +1725,6 @@ img {
   font-family: var(--font-mono);
 }
 
-/* VIP laminate pass */
 .lam-pass {
   position: relative;
   overflow: hidden;
@@ -1998,7 +1985,6 @@ img {
   margin-top: 14px;
 }
 
-/* Phone lists */
 .archive-grid,
 .music-list,
 .log-list {
@@ -2516,7 +2502,6 @@ img {
   padding: 8px 12px;
 }
 
-/* ───────── Opening ───────── */
 .opening-screen {
   position: fixed;
   inset: 0;
@@ -2644,7 +2629,6 @@ img {
   animation: blink 1s steps(2, start) infinite;
 }
 
-/* ───────── Toast ───────── */
 .toast {
   position: fixed;
   left: 50%;
@@ -2682,48 +2666,6 @@ body.phone-open .toast {
   bottom: auto;
 }
 
-/* ───────── Debug helper (?debug=1) ───────── */
-body.is-debug .hotspot {
-  outline: 1px dashed rgba(0, 255, 200, 0.85);
-  cursor: move;
-  touch-action: none;
-}
-
-body.is-debug .hotspot-label {
-  opacity: 1;
-}
-
-.debug-readout {
-  position: fixed;
-  left: 12px;
-  bottom: 120px;
-  z-index: 70;
-  background: rgba(0, 0, 0, 0.85);
-  color: #00ffc8;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.5;
-  padding: 8px 10px;
-  border: 1px solid #00ffc8;
-  white-space: pre;
-  pointer-events: none;
-}
-
-.debug-copy {
-  position: fixed;
-  top: 68px;
-  right: 12px;
-  z-index: 80;
-  border: 1px solid #00ffc8;
-  background: rgba(0, 0, 0, 0.88);
-  color: #00ffc8;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 8px 10px;
-  cursor: pointer;
-}
-
-/* ───────── Responsive ───────── */
 @media (max-width: 1100px) {
   .hud-crew {
     display: none;
@@ -2861,7 +2803,6 @@ body.is-debug .hotspot-label {
     max-height: min(48%, 320px);
   }
 
-
   .dialogue-text {
     font-size: 16px;
   }
@@ -2943,7 +2884,6 @@ body.is-debug .hotspot-label {
   }
 }
 
-/* Character names keep SL00Z's zeros distinct from O */
 .name-tag,
 .lam-slot-name,
 .hotspot.is-character .hotspot-label,

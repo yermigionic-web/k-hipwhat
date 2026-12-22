@@ -1,5 +1,3 @@
-/** SL00Z dialogue tree, choices, and present reactions. */
-
 const DRINK_OTHER = new Set([
   "item_water",
   "item_ice_water",

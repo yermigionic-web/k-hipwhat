@@ -1,5 +1,3 @@
-/** Shared hotspot box math for the scene renderer and ?debug=1 tuner. */
-
 export function spotWidth(spot) {
   return spot.width ?? spot.w ?? 8;
 }
@@ -69,23 +67,4 @@ export function applyHotspotLayout(btn, spot) {
   if (spot.flip) transforms.push("scaleX(-1)");
   if (spot.rotate) transforms.push(`rotate(${spot.rotate}deg)`);
   figure.style.transform = transforms.join(" ");
-}
-
-export function layoutFields(spot) {
-  const fields = {
-    id: spot.id,
-    x: round1(spot.x),
-    y: round1(spot.y),
-    width: round1(spotWidth(spot)),
-    h: round1(spotHeight(spot)),
-  };
-  if (spot.flip) fields.flip = true;
-  if (spot.clipBottom != null) fields.clipBottom = round1(spot.clipBottom);
-  if (spot.rotate) fields.rotate = spot.rotate;
-  if (spot.pad) fields.pad = round1(spot.pad);
-  return fields;
-}
-
-function round1(n) {
-  return Math.round(n * 10) / 10;
 }
