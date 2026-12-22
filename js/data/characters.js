@@ -140,7 +140,13 @@ export const CHARACTERS = {
       trouble: "./assets/sd/nafi_trouble.webp",
       ready: "./assets/sd/nafi_ready.webp",
     },
-    standing: {},
+    standing: {
+      default: "./assets/standing/nafi_default.webp",
+      trouble: "./assets/standing/nafi_trouble.webp",
+      flustered: "./assets/standing/nafi_flustered.webp",
+      resolved: "./assets/standing/nafi_resolved.webp",
+      soft: "./assets/standing/nafi_soft.webp",
+    },
     music: {
       title: "Green Light [Chiptune Remix]",
       src: "./assets/bgm/Green Light [Chiptune Remix].mp3",
