@@ -161,7 +161,13 @@ export const CHARACTERS = {
       trouble: "./assets/sd/error_trouble.webp",
       ready: "./assets/sd/error_ready.webp",
     },
-    standing: {},
+    standing: {
+      default: "./assets/standing/error_default.webp",
+      trouble: "./assets/standing/error_trouble.webp",
+      flustered: "./assets/standing/error_flustered.webp",
+      resolved: "./assets/standing/error_resolved.webp",
+      soft: "./assets/standing/error_soft.webp",
+    },
     music: {
       title: "Cred Pass [Chiptune Remix]",
       src: "./assets/bgm/Cred Pass [Chiptune Remix].mp3",
