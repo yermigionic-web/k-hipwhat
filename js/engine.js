@@ -23,6 +23,8 @@ import { buildEndingScript } from "./data/scripts/ending.js";
 const SAVE_KEY = "khip_backstage_v1";
 const NICK_KEY = "khip_nickname";
 const SHOWTIME_START = 30 * 60 * 1000;
+const MAIN_BGM = "./assets/bgm/John Wick [Chiptune Remix].mp3";
+const FADE_MS = 900;
 const OPENING_CUTS = [
   {
     tag: "[SHOWTIME - 00:30]",
@@ -156,6 +158,17 @@ export class GameEngine {
     this.fullLine = "";
     this.toastTimer = null;
     this.audio = $("bgm-player");
+    this.idleAudio = new Audio();
+    this.idleAudio.preload = "none";
+    document.body.appendChild(this.idleAudio);
+    this.playingId = null;
+    this.audioMode = null;
+    this.fadeToken = 0;
+    const onEnded = (event) => {
+      if (event.target === this.audio && this.audioMode === "solo") this.playMainBgm();
+    };
+    this.audio.addEventListener("ended", onEnded);
+    this.idleAudio.addEventListener("ended", onEnded);
     this.openingIndex = 0;
     this.openingTimer = null;
     this.endingActive = false;
@@ -178,7 +191,9 @@ export class GameEngine {
       this.startGame($("nick-input").value, false);
     });
     $("btn-continue").addEventListener("click", () => {
-      if (this.load()) this.enterGame();
+      if (!this.load()) return;
+      this.playMainBgm();
+      this.enterGame();
     });
     $("btn-freepass").addEventListener("click", () => {
       const nick = $("nick-input").value.trim() || localStorage.getItem(NICK_KEY) || "GUEST";
@@ -310,6 +325,7 @@ export class GameEngine {
     if (freepass) this.applyFreepass();
     this.pushLog(`${nickname} 스태프 패스가 발급됐다.`);
     this.save();
+    this.playMainBgm();
     if (freepass) {
       this.enterGame();
       this.openManual(true);
@@ -1317,7 +1333,7 @@ export class GameEngine {
           <strong>${escapeHtml(character.name)}</strong>
           <span>${unlocked ? escapeHtml(character.music.title) : "LOCKED"}</span>
         </div>
-        ${unlocked ? `<button class="music-play" data-play="${id}" type="button">${this.playingId === id ? "PLAYING" : "PLAY"}</button>` : ""}
+        ${unlocked ? `<button class="music-play" data-play="${id}" type="button">${this.playingId === id ? "STOP" : "PLAY"}</button>` : ""}
       </div>`;
     }).join("")}</div>`;
   }
@@ -1511,15 +1527,72 @@ export class GameEngine {
   }
 
   playTrack(id) {
-    const character = CHARACTERS[id];
     if (!this.state.music[id]) return;
-    this.audio.src = encodeURI(character.music.src);
-    this.playingId = id;
-    this.audio.play().catch(() => {
-      this.playingId = null;
-      this.toast("음악을 재생할 수 없어. 화면을 한 번 눌러 줘.");
+    if (this.playingId === id && this.audioMode === "solo") {
+      this.playMainBgm();
+      return;
+    }
+    this.switchAudio(CHARACTERS[id].music.src, { mode: "solo", id, loop: false });
+  }
+
+  playMainBgm() {
+    if (this.audioMode === "main" && !this.audio.paused) return;
+    this.switchAudio(MAIN_BGM, { mode: "main", id: null, loop: true });
+  }
+
+  fadeVolume(player, to, token) {
+    const from = player.volume;
+    const started = performance.now();
+    return new Promise((resolve) => {
+      const step = (now) => {
+        if (token !== this.fadeToken) {
+          resolve(false);
+          return;
+        }
+        const t = Math.min(1, (now - started) / FADE_MS);
+        player.volume = from + (to - from) * t;
+        if (t < 1) requestAnimationFrame(step);
+        else resolve(true);
+      };
+      requestAnimationFrame(step);
     });
+  }
+
+  async switchAudio(src, { mode, id, loop }) {
+    const token = ++this.fadeToken;
+    const outgoing = this.audio;
+    const incoming = outgoing === this.idleAudio ? $("bgm-player") : this.idleAudio;
+    incoming.pause();
+    incoming.src = encodeURI(src);
+    incoming.loop = loop;
+    incoming.volume = 0;
+    this.playingId = id;
+    this.audioMode = mode;
     if (this.phoneTab === "music") this.renderPhone();
+    const started = incoming.play();
+    try {
+      await started;
+    } catch {
+      if (token !== this.fadeToken) return;
+      this.playingId = null;
+      this.audioMode = null;
+      this.toast("음악을 재생할 수 없어. 화면을 한 번 눌러 줘.");
+      if (this.phoneTab === "music") this.renderPhone();
+      return;
+    }
+    if (token !== this.fadeToken) {
+      incoming.pause();
+      return;
+    }
+    if (!outgoing.paused) {
+      const faded = await this.fadeVolume(outgoing, 0, token);
+      if (!faded) return;
+      outgoing.pause();
+    }
+    if (token !== this.fadeToken) return;
+    this.audio = incoming;
+    this.idleAudio = outgoing;
+    await this.fadeVolume(incoming, 1, token);
   }
 
   async downloadPass() {
