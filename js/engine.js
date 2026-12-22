@@ -1158,12 +1158,12 @@ export class GameEngine {
     this.state.signs[id] = true;
     this.state.archive[id] = true;
     this.state.music[id] = true;
-    this.state.showtimeMs = Math.max(0, this.state.showtimeMs - 4 * 60 * 1000);
+    this.state.showtimeMs = Math.max(0, this.state.showtimeMs - 2 * 60 * 1000);
     const character = CHARACTERS[id];
-    this.pushLog(`${character.name} 수습 완료. 사인 획득, SHOWTIME 4분 단축.`);
+    this.pushLog(`${character.name} 수습 완료. 사인 획득, SHOWTIME 2분 단축.`);
     this.renderRoom();
     this.renderHud();
-    this.toast(`STAGE READY! — ${character.name} 수습 완료 (SHOWTIME -4분)`);
+    this.toast(`STAGE READY! — ${character.name} 수습 완료 (SHOWTIME -2분)`);
     if (this.resolvedCount() === CHARACTER_ORDER.length) {
       setTimeout(() => {
         this.toast("ALL CLEAR! 전원 대기 완료. 메인 스테이지 백사이드로 이동하세요.");
@@ -1549,8 +1549,8 @@ export class GameEngine {
           resolve(false);
           return;
         }
-        const t = Math.min(1, (now - started) / FADE_MS);
-        player.volume = from + (to - from) * t;
+        const t = Math.min(1, Math.max(0, (now - started) / FADE_MS));
+        player.volume = Math.min(1, Math.max(0, from + (to - from) * t));
         if (t < 1) requestAnimationFrame(step);
         else resolve(true);
       };
