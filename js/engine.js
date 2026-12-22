@@ -7,7 +7,7 @@ import {
   seriesForFilter,
   unlockHint,
 } from "./data/archive.js";
-import { signatureFor, signaturePathMarkup } from "./data/signatures.js";
+import { animateSignature, drawSignature, signatureFor, signaturePathMarkup } from "./data/signatures.js";
 import { getItem, findRecipe } from "./data/items.js";
 import { ROOMS, MAP_ROOMS, EGG_IDS, getRoom } from "./data/rooms.js";
 import { applyHotspotLayout } from "./hotspot-layout.js";
@@ -1166,24 +1166,9 @@ export class GameEngine {
     const svg = $("sign-svg");
     svg.setAttribute("viewBox", signature.viewBox);
     svg.setAttribute("fill", "none");
-    svg.innerHTML = signaturePathMarkup(character.id);
+    svg.innerHTML = `<g>${signaturePathMarkup(character.id)}</g>`;
     $("sign-modal").classList.remove("hidden");
-    const paths = [...svg.querySelectorAll("path")];
-    paths.forEach((path) => {
-      const length = path.getTotalLength();
-      path.style.transition = "none";
-      path.style.strokeDasharray = `${length}`;
-      path.style.strokeDashoffset = `${length}`;
-    });
-    svg.getBoundingClientRect();
-    paths.forEach((path, index) => {
-      path.style.transition = `stroke-dashoffset 0.7s ${index * 0.15}s ease`;
-    });
-    window.setTimeout(() => {
-      paths.forEach((path) => {
-        path.style.strokeDashoffset = "0";
-      });
-    }, 40);
+    animateSignature(svg);
   }
 
   endDialogue() {
@@ -1685,16 +1670,12 @@ export class GameEngine {
         ctx.restore();
         return;
       }
-      const signature = signatureFor(id);
-      const scale = Math.min((cellW - 40) / 260, (cellH - 50) / 90);
+      const [, , signW, signH] = signatureFor(id).viewBox.split(" ").map(Number);
+      const scale = Math.min((cellW - 20) / signW, (cellH - 34) / signH);
       ctx.save();
-      ctx.translate(x + (cellW - 260 * scale) / 2, y + 40);
+      ctx.translate(x + (cellW - signW * scale) / 2, y + 32);
       ctx.scale(scale, scale);
-      ctx.strokeStyle = "#FF4F9A";
-      ctx.lineWidth = signature.strokeWidth;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      signature.paths.forEach((d) => ctx.stroke(new Path2D(d)));
+      drawSignature(ctx, id);
       ctx.restore();
     });
 
