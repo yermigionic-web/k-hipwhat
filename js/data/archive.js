@@ -1,16 +1,3 @@
-/**
- * Archive series. Drop a matching .webp at each item.src and the gallery
- * picks it up with no code change. Missing files render a COMING SOON card.
- *
- * Character cuts: assets/archive/{seriesId}/{characterId}.webp
- * Room cuts: assets/archive/30k_room/{id}.webp (label + unlockBy live here)
- *
- * Optional copy:
- * - series.description: short series blurb under the title
- * - item.subtitle: short title or arcana on the card and in the lightbox
- * - item.desc: longer character note, lightbox only
- */
-
 import { CHARACTER_ORDER, CHARACTERS } from "./characters.js";
 
 export const ARCHIVE_FILTERS = ["ALL", "30K", "50K", "100K", "POSTER", "BABY"];

@@ -1,5 +1,3 @@
-/** JAE-ONE dialogue tree, choices, present reactions, and the office radio call. */
-
 const SWEET = new Set(["item_honey_tea", "item_blue_soda"]);
 const ENERGY = new Set(["item_energy", "item_dopamine_set"]);
 const WATER = new Set(["item_water", "item_ice_water"]);

@@ -19,7 +19,6 @@ import { lilsodaScript } from "./data/scripts/lilsoda.js";
 import { nafiScript } from "./data/scripts/nafi.js";
 import { errorScript } from "./data/scripts/error.js";
 import { buildEndingScript } from "./data/scripts/ending.js";
-import { HotspotTuner } from "./debug.js";
 
 const SAVE_KEY = "khip_backstage_v1";
 const NICK_KEY = "khip_nickname";
@@ -169,7 +168,6 @@ export class GameEngine {
     const savedNick = localStorage.getItem(NICK_KEY) || "";
     if (savedNick) $("nick-input").value = savedNick;
     if (this.load()) $("btn-continue").classList.remove("hidden");
-    this.debug = HotspotTuner.enabled() ? new HotspotTuner() : null;
     this.bind();
     this.renderTitle();
   }
@@ -512,7 +510,6 @@ export class GameEngine {
         btn.addEventListener("pointerleave", () => btn.classList.remove("is-hot"));
       }
       btn.addEventListener("click", (event) => {
-        if (this.debug?.consumeClick()) return;
         if (spot.alphaHit && event.detail !== 0 && !this.hitsOpaquePixel(btn, event)) {
           this.forwardHotspotClick(btn, event);
           return;
@@ -521,7 +518,6 @@ export class GameEngine {
       });
       layer.appendChild(btn);
     });
-    this.debug?.attach(room);
     this.renderHud();
     requestAnimationFrame(() => this.centerScene());
     if (

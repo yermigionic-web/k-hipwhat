@@ -1,5 +1,3 @@
-/** Jane Doe hallway dialogue, two-step resolve, and prequel present reactions. */
-
 const HOT = new Set(["item_honey_tea", "item_americano", "item_espresso"]);
 const FIZZ = new Set(["item_blue_soda", "item_energy", "item_dopamine_set"]);
 

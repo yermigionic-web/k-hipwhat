@@ -1,5 +1,3 @@
-/** KAY KAYO dialogue tree, choices, and present reactions. */
-
 const COLD = new Set(["item_ice_water", "item_blue_soda", "item_ice"]);
 const COFFEE = new Set(["item_americano", "item_espresso"]);
 const CEREAL = new Set(["item_cereal", "item_cereal_dry"]);

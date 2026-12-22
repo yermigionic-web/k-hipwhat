@@ -1,5 +1,3 @@
-/** Lil Soda dressing-room dialogue, blue soda resolve, and prequel present reactions. */
-
 const COFFEE = new Set(["item_americano", "item_espresso"]);
 const ENERGY = new Set(["item_energy", "item_dopamine_set"]);
 const CEREAL = new Set(["item_cereal", "item_cereal_dry"]);
