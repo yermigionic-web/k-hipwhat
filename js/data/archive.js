@@ -147,7 +147,7 @@ export const ARCHIVE_SERIES = [
     id: "poster",
     badge: "POSTER",
     title: "PROFILE POSTER",
-    aspect: "poster",
+    aspect: "profile",
     items: characterItems("poster"),
   },
   {

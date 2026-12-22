@@ -2140,6 +2140,7 @@ img {
 
 .archive-grid.is-portrait,
 .archive-grid.is-poster,
+.archive-grid.is-profile,
 .archive-grid.is-square {
   grid-template-columns: 1fr 1fr;
 }
@@ -2167,6 +2168,10 @@ img {
 
 .archive-tile.is-poster {
   aspect-ratio: 2 / 3;
+}
+
+.archive-tile.is-profile {
+  aspect-ratio: 4 / 7;
 }
 
 .archive-tile.is-landscape {
