@@ -2170,7 +2170,7 @@ img {
 }
 
 .archive-tile.is-landscape {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 3 / 2;
 }
 
 .archive-tile.is-square {
@@ -2183,12 +2183,6 @@ img {
   height: 100%;
   object-fit: cover;
   object-position: top center;
-}
-
-.archive-tile.is-landscape img {
-  object-fit: contain;
-  object-position: center;
-  background: #f4f1ea;
 }
 
 .archive-tile.is-ready img {

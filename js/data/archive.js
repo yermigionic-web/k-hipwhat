@@ -126,7 +126,7 @@ export const ARCHIVE_SERIES = [
     id: "100k_joseon",
     badge: "100K",
     title: "퓨전 조선시대!",
-    aspect: "portrait",
+    aspect: "landscape",
     items: characterItems("100k_joseon"),
   },
   {
