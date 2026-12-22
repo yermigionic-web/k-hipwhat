@@ -2,7 +2,6 @@ import { CHARACTERS, CHARACTER_ORDER, standingSrc } from "./data/characters.js";
 import {
   ARCHIVE_FILTERS,
   downloadName,
-  itemCaption,
   itemUnlocked,
   seriesById,
   seriesForFilter,
@@ -1362,8 +1361,12 @@ export class GameEngine {
 
   archiveSeriesHtml(series) {
     const tiles = series.items.map((item) => this.archiveTileHtml(series, item)).join("");
+    const description = series.description
+      ? `<p class="archive-series-desc">${escapeHtml(series.description)}</p>`
+      : "";
     return `<section class="archive-series">
       <p class="archive-series-head"><span>${escapeHtml(series.badge)}</span>${escapeHtml(series.title)}</p>
+      ${description}
       <div class="archive-grid is-${escapeHtml(series.aspect)}">${tiles}</div>
     </section>`;
   }
@@ -1373,6 +1376,7 @@ export class GameEngine {
     const subtitle = item.subtitle
       ? `<span class="archive-sub">${escapeHtml(item.label)} · ${escapeHtml(item.subtitle)}</span>`
       : "";
+    const story = item.desc ? `<span class="archive-story">STORY</span>` : "";
     if (!unlocked) {
       return `<article class="archive-tile is-lock is-${escapeHtml(series.aspect)}">
         <div class="archive-lock">
@@ -1391,6 +1395,7 @@ export class GameEngine {
         <strong>${escapeHtml(item.label)}</strong>
         ${fallbackSub}
       </span>
+      ${story}
       ${subtitle}
     </button>`;
   }
@@ -1464,7 +1469,15 @@ export class GameEngine {
     const img = $("archive-lb-img");
     img.src = item.src;
     img.alt = item.label;
-    $("archive-lb-caption").textContent = itemCaption(series, item);
+    $("archive-lb-series").textContent = `[${series.badge}] ${series.title}`;
+    $("archive-lb-name").textContent = item.label;
+    const subtitle = $("archive-lb-sub");
+    subtitle.textContent = item.subtitle || "";
+    subtitle.classList.toggle("hidden", !item.subtitle);
+    const desc = $("archive-lb-desc");
+    desc.textContent = item.desc || "";
+    desc.classList.toggle("hidden", !item.desc);
+    $("archive-lightbox").classList.toggle("has-desc", Boolean(item.desc));
     $("archive-lb-download").dataset.filename = downloadName(series, item);
     const many = this.lightbox.ids.length > 1;
     $("archive-lb-prev").classList.toggle("hidden", !many);
@@ -1481,6 +1494,7 @@ export class GameEngine {
   closeArchiveLightbox() {
     this.lightbox = null;
     $("archive-lightbox")?.classList.add("hidden");
+    $("archive-lightbox")?.classList.remove("has-desc");
     const img = $("archive-lb-img");
     if (img) img.removeAttribute("src");
   }
